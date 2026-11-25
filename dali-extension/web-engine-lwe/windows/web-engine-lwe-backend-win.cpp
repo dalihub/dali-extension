@@ -16,12 +16,12 @@
  */
 
 #include "web-engine-lwe-backend-win.h"
+#include <dali/devel-api/adaptor-framework/native-image-devel.h>
 #include "web-engine-lwe-angle-renderer.h"
 
 #include <LWEWebView.h>
 
 #include <dali/devel-api/adaptor-framework/application-devel.h>
-#include <dali/devel-api/adaptor-framework/native-image-devel.h>
 #include <dali/integration-api/debug.h>
 #include <dali/public-api/adaptor-framework/native-image.h>
 #include <dali/public-api/images/pixel.h>
@@ -79,11 +79,11 @@ WebEngineLweBackendWin::~WebEngineLweBackendWin()
   Destroy();
 }
 
-void WebEngineLweBackendWin::EnsureInitialized()
+bool InitializeWebEngineLweBackend(uint32_t, char**)
 {
   if(LWE::LWE::IsInitialized())
   {
-    return;
+    return true;
   }
 
   std::string storagePath = Dali::DevelApplication::GetDataPath();
@@ -101,6 +101,7 @@ void WebEngineLweBackendWin::EnsureInitialized()
   // messages. LWE therefore owns a separate thread and all DALi work is
   // marshalled back through EventThreadCallback.
   LWE::LWE::Initialize(storagePath.c_str(), LWE::InitializeOption::PreferSeparateThread);
+  return LWE::LWE::IsInitialized();
 }
 
 LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width, uint32_t height, uint32_t, char**)
@@ -118,7 +119,10 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width,
   const uint32_t initialWidth = std::max(width, SAFE_INITIAL_WEB_VIEW_WIDTH);
   const uint32_t initialHeight = std::max(height, SAFE_INITIAL_WEB_VIEW_HEIGHT);
 
-  EnsureInitialized();
+  if(!InitializeWebEngineLwe())
+  {
+    return nullptr;
+  }
 
   mAcceptTasks = true;
   mEventThreadCallback = std::make_shared<Dali::EventThreadCallback>(
@@ -130,7 +134,12 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width,
   {
     HandleFrame(std::move(pixels), frameWidth, frameHeight);
   });
-  DALI_ASSERT_ALWAYS(mRenderer->Initialize(initialWidth, initialHeight) && "Failed to initialize LWE ANGLE renderer");
+  if(!mRenderer->Initialize(initialWidth, initialHeight))
+  {
+    DALI_LOG_ERROR("WebEngineLwe: failed to initialize ANGLE renderer\n");
+    Destroy();
+    return nullptr;
+  }
 
   WebEngineLweAngleRenderer* renderer = mRenderer.get();
   LWE::WebContainer::RendererGLConfiguration configuration;
@@ -181,7 +190,12 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width,
     timezoneId.c_str()};
 
   mWebContainer = LWE::WebContainer::CreateGL(arguments, configuration);
-  DALI_ASSERT_ALWAYS(mWebContainer && "Failed to create LWE OpenGL WebContainer");
+  if(!mWebContainer)
+  {
+    DALI_LOG_ERROR("WebEngineLwe: failed to create OpenGL WebContainer\n");
+    Destroy();
+    return nullptr;
+  }
 
   return mWebContainer;
 }
