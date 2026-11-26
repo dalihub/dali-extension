@@ -33,36 +33,44 @@ TizenWebEngineBackForwardList::~TizenWebEngineBackForwardList()
 {
 }
 
+namespace
+{
+/**
+ * @brief Wraps an item handle returned by the engine.
+ *
+ * The engine returns a null handle when the list has no such item (no previous
+ * item on the first page, no next item on the last one, an index out of range).
+ * Wrapping a null handle would hand out an item that looks valid but fails on
+ * every getter, so the absence is reported as an empty pointer instead.
+ */
+std::unique_ptr<Dali::WebEngineBackForwardListItem> MakeItem(wv_back_forward_list_item_h item)
+{
+  if(!item)
+  {
+    return nullptr;
+  }
+  return std::unique_ptr<Dali::WebEngineBackForwardListItem>(new TizenWebEngineBackForwardListItem(item));
+}
+} // unnamed namespace
+
 std::unique_ptr<Dali::WebEngineBackForwardListItem> TizenWebEngineBackForwardList::GetCurrentItem() const
 {
-  wv_back_forward_list_item_h                         item    = wv_back_forward_list_current_item_get(mWvBackForwardList);
-  Dali::WebEngineBackForwardListItem*                 webitem = new TizenWebEngineBackForwardListItem(item);
-  std::unique_ptr<Dali::WebEngineBackForwardListItem> ret(webitem);
-  return ret;
+  return MakeItem(wv_back_forward_list_current_item_get(mWvBackForwardList));
 }
 
 std::unique_ptr<Dali::WebEngineBackForwardListItem> TizenWebEngineBackForwardList::GetPreviousItem() const
 {
-  wv_back_forward_list_item_h                         item    = wv_back_forward_list_previous_item_get(mWvBackForwardList);
-  Dali::WebEngineBackForwardListItem*                 webitem = new TizenWebEngineBackForwardListItem(item);
-  std::unique_ptr<Dali::WebEngineBackForwardListItem> ret(webitem);
-  return ret;
+  return MakeItem(wv_back_forward_list_previous_item_get(mWvBackForwardList));
 }
 
 std::unique_ptr<Dali::WebEngineBackForwardListItem> TizenWebEngineBackForwardList::GetNextItem() const
 {
-  wv_back_forward_list_item_h                         item    = wv_back_forward_list_next_item_get(mWvBackForwardList);
-  Dali::WebEngineBackForwardListItem*                 webitem = new TizenWebEngineBackForwardListItem(item);
-  std::unique_ptr<Dali::WebEngineBackForwardListItem> ret(webitem);
-  return ret;
+  return MakeItem(wv_back_forward_list_next_item_get(mWvBackForwardList));
 }
 
 std::unique_ptr<Dali::WebEngineBackForwardListItem> TizenWebEngineBackForwardList::GetItemAtIndex(uint32_t index) const
 {
-  wv_back_forward_list_item_h                         item    = wv_back_forward_list_item_at_index_get(mWvBackForwardList, index);
-  Dali::WebEngineBackForwardListItem*                 webitem = new TizenWebEngineBackForwardListItem(item);
-  std::unique_ptr<Dali::WebEngineBackForwardListItem> ret(webitem);
-  return ret;
+  return MakeItem(wv_back_forward_list_item_at_index_get(mWvBackForwardList, index));
 }
 
 uint32_t TizenWebEngineBackForwardList::GetItemCount() const
