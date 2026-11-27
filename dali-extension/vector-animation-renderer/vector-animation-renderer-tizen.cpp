@@ -239,7 +239,11 @@ void VectorAnimationRendererTizen::PrepareTarget(std::shared_ptr<RenderingData> 
 {
   std::shared_ptr<RenderingDataImpl> renderingDataImpl = std::static_pointer_cast<RenderingDataImpl>(renderingData);
   renderingDataImpl->mTargetSurface                    = NativeImageQueue::New(renderingDataImpl->mWidth, renderingDataImpl->mHeight, NativeImageQueue::ColorFormat::BGRA8888);
-  renderingDataImpl->mTexture                          = Texture::New(*renderingDataImpl->mTargetSurface);
+
+  // rlottie rasterizes ARGB32 with pre-multiplied colors. The texture reads the declaration when it is created.
+  renderingDataImpl->mTargetSurface->SetAlphaPreMultiplied(true);
+
+  renderingDataImpl->mTexture = Texture::New(*renderingDataImpl->mTargetSurface);
 
   renderingDataImpl->mTargetSurface->SetQueueUsageHint(Dali::NativeImageQueue::QueueUsageType::ENQUEUE_DEQUEUE);
 }

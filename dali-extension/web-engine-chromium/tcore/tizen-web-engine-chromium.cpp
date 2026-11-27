@@ -131,10 +131,24 @@ Ret ExecuteCallbackReturn(Callback callback, std::unique_ptr<Arg> arg)
   return returnVal;
 }
 
+/**
+ * @brief Creates the native image the web engine renders into.
+ * The web engine renders pre-multiplied colors, so the image declares it.
+ */
+NativeImagePtr CreateNativeImage()
+{
+  NativeImagePtr nativeImage = NativeImage::New(0, 0, NativeImage::COLOR_DEPTH_DEFAULT);
+  if(nativeImage)
+  {
+    nativeImage->SetAlphaPreMultiplied(true);
+  }
+  return nativeImage;
+}
+
 } // Anonymous namespace
 
 TizenWebEngineChromium::TizenWebEngineChromium()
-: mDaliImageSrc(NativeImage::New(0, 0, NativeImage::COLOR_DEPTH_DEFAULT)),
+: mDaliImageSrc(CreateNativeImage()),
   mWebView(nullptr),
   mWidth(0),
   mHeight(0),
@@ -182,11 +196,11 @@ bool TizenWebEngineChromium::CreateWithProfile(uint32_t width, uint32_t height, 
     return false;
   }
   Destroy();
-  mProfile = std::move(profile);
+  mProfile     = std::move(profile);
   mIsIncognito = mProfile->incognito;
-  mWidth = width;
-  mHeight = height;
-  mWebView = wv_view_add_with_context(mProfile->context);
+  mWidth       = width;
+  mHeight      = height;
+  mWebView     = wv_view_add_with_context(mProfile->context);
   if(!mWebView)
   {
     DALI_LOG_ERROR("Native view creation with profile failed\n");
@@ -732,7 +746,7 @@ bool TizenWebEngineChromium::FeedTouchEvent(const TouchEvent& touch)
 
 void TizenWebEngineChromium::ResetDaliImageSource()
 {
-  mDaliImageSrc = NativeImage::New(0, 0, NativeImage::COLOR_DEPTH_DEFAULT);
+  mDaliImageSrc = CreateNativeImage();
 }
 
 namespace
@@ -770,12 +784,12 @@ bool TizenWebEngineChromium::SendKeyEvent(const Dali::KeyEvent& keyEvent)
   // canvas round-trip disappears.
   wv_key_event_s wvKeyEvent = {};
 
-  wvKeyEvent.timestamp = keyEvent.GetTime();
-  wvKeyEvent.key_name  = keyEvent.GetKeyName().CStr();
-  wvKeyEvent.key       = keyEvent.GetLogicalKey().CStr();
-  wvKeyEvent.string    = keyEvent.GetKeyString().CStr();
-  wvKeyEvent.key_code  = keyEvent.GetKeyCode();
-  wvKeyEvent.modifiers = ToWvModifiers(keyEvent.GetKeyModifier());
+  wvKeyEvent.timestamp   = keyEvent.GetTime();
+  wvKeyEvent.key_name    = keyEvent.GetKeyName().CStr();
+  wvKeyEvent.key         = keyEvent.GetLogicalKey().CStr();
+  wvKeyEvent.string      = keyEvent.GetKeyString().CStr();
+  wvKeyEvent.key_code    = keyEvent.GetKeyCode();
+  wvKeyEvent.modifiers   = ToWvModifiers(keyEvent.GetKeyModifier());
   wvKeyEvent.device_name = keyEvent.GetDeviceName().CStr();
 
   wv_view_send_key_event(mWebView, &wvKeyEvent, keyEvent.GetState() == Dali::KeyEvent::DOWN ? 1 : 0);
