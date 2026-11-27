@@ -31,7 +31,7 @@ namespace Plugin
 /**
  * @brief A class TizenWebEngineLoadError for loading error.
  */
-class TizenWebEngineLoadError : public Dali::WebEngineLoadError
+class TizenWebEngineLoadError : public Dali::WebEngineLoadError, public Dali::WebEngineLoadErrorCancellation
 {
 public:
   /**
@@ -63,6 +63,11 @@ public:
    * @copydoc Dali::WebEngineLoadError::GetUrl()
    */
   ErrorType GetType() const override;
+
+  /**
+   * @copydoc Dali::WebEngineLoadErrorCancellation::IsCancellation()
+   */
+  bool IsCancellation() const override;
 
 private:
   wv_error_h wvError;

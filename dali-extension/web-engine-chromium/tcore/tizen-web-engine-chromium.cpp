@@ -133,6 +133,15 @@ Ret ExecuteCallbackReturn(Callback callback, std::unique_ptr<Arg> arg)
 
 } // Anonymous namespace
 
+Dali::Any TizenWebEngineChromium::GetNativeHandle() const
+{
+  if(!WebEngineManager::IsAvailable() || !mWebView)
+  {
+    return {};
+  }
+  return Dali::Any(mWebView);
+}
+
 TizenWebEngineChromium::TizenWebEngineChromium()
 : mDaliImageSrc(NativeImage::New(0, 0, NativeImage::COLOR_DEPTH_DEFAULT)),
   mWebView(nullptr),

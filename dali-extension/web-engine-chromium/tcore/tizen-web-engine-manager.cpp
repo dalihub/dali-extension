@@ -15,6 +15,7 @@
  *
  */
 
+#include "../../web-engine-common/web-engine-async-request.h"
 #include "tizen-web-engine-manager.h"
 #include "tizen-web-engine-context.h"
 #include "tizen-web-engine-cookie-manager.h"
@@ -193,6 +194,7 @@ void WebEngineManager::Add(wv_view_h view, Dali::WebEnginePlugin* engine)
 
 void WebEngineManager::Remove(wv_view_h view)
 {
+  AsyncRequests::Origins::Set(view, 0);
   mWebEngines.erase(view);
 }
 
@@ -221,6 +223,17 @@ void WebEngineManager::OnTerminated()
     return;
   }
   mWebEngineManagerAvailable = false;
+  for(auto& weak : mProfiles)
+  {
+    if(auto profile = weak.lock())
+    {
+      if(auto* context = dynamic_cast<TizenWebEngineContext*>(profile->wrapper.get()))
+      {
+        context->StopAsyncRequests();
+      }
+    }
+  }
+
   // Destruction callbacks may also remove another view. Always consume the
   // current registry rather than keeping raw pointers in a snapshot.
   while(!mWebEngines.empty())

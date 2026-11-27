@@ -15,6 +15,9 @@
  *
  */
 
+#include "tizen-web-engine-manager.h"
+#include <wv_intercept_request_internal.h>
+#include <wv_context_product.h>
 #include "tizen-web-engine-context.h"
 #include "tizen-web-engine-request-interceptor.h"
 #include "tizen-web-engine-security-origin.h"
@@ -45,6 +48,15 @@ std::string SerializeOrigin(TizenWebEngineSecurityOrigin& origin)
 }
 } // namespace
 
+Dali::Any TizenWebEngineContext::GetNativeHandle() const
+{
+  if(!WebEngineManager::IsAvailable() || !mWvContext)
+  {
+    return {};
+  }
+  return Dali::Any(mWvContext);
+}
+
 TizenWebEngineContext::TizenWebEngineContext(wv_context_h context)
 : mWebSecurityOriginAcquiredCallback(nullptr),
   mWebStorageUsageAcquiredCallback(nullptr),
@@ -58,6 +70,7 @@ TizenWebEngineContext::TizenWebEngineContext(wv_context_h context)
 
 TizenWebEngineContext::~TizenWebEngineContext()
 {
+  StopAsyncRequests();
   UnregisterContextCallbacks();
 }
 
@@ -210,6 +223,7 @@ void TizenWebEngineContext::RegisterMimeOverriddenCallback(Dali::WebEngineContex
 
 void TizenWebEngineContext::RegisterRequestInterceptedCallback(Dali::WebEngineContext::WebEngineRequestInterceptedCallback callback)
 {
+  DALI_ASSERT_ALWAYS(!mAsyncRequests && "Cannot mix legacy and asynchronous interception");
   mWebRequestInterceptedCallback = callback;
   if(mWebRequestInterceptedCallback)
   {
@@ -368,6 +382,104 @@ void TizenWebEngineContext::RequestIntercepted(Dali::WebEngineRequestInterceptor
   {
     mWebRequestInterceptedCallback(interceptor);
   }
+}
+
+void TizenWebEngineContext::StopAsyncRequests()
+{
+  if(mAsyncRequests)
+  {
+    mAsyncRequests->Close();
+  }
+}
+
+bool TizenWebEngineContext::EnsureAsyncRequests()
+{
+#if defined(OS_TIZEN_TV)
+  if(!mAsyncRequests)
+  {
+    DALI_ASSERT_ALWAYS(!mWebRequestInterceptedCallback && "Cannot mix legacy and asynchronous interception");
+    mAsyncRequests = AsyncRequests::Bridge::New();
+    wv_context_intercept_request_cancel_callback_set(mWvContext, &TizenWebEngineContext::OnAsyncInvalidation, mAsyncRequests->Token());
+    wv_context_intercept_request_callback_set(mWvContext, &TizenWebEngineContext::OnAsyncRequest, mAsyncRequests->Token());
+  }
+  return true;
+#else
+  return false;
+#endif
+}
+
+bool TizenWebEngineContext::SetRequestInterceptedCallback(InterceptedCallback callback)
+{
+  return EnsureAsyncRequests() && mAsyncRequests->SetIntercepted(std::move(callback));
+}
+
+bool TizenWebEngineContext::SetRequestCancelledCallback(CancelledCallback callback)
+{
+  return EnsureAsyncRequests() && mAsyncRequests->SetCancelled(std::move(callback));
+}
+
+void TizenWebEngineContext::SetRequestOrigin(Dali::WebEnginePlugin* plugin, uint32_t id)
+{
+  AsyncRequests::Origins::Set(WebEngineManager::Get().Find(plugin), id);
+}
+
+void TizenWebEngineContext::OnAsyncInvalidation(wv_context_h, wv_intercept_request_h request, void* token)
+{
+  if(auto bridge = AsyncRequests::Bridge::Find(token))
+  {
+    bridge->Invalidate(request);
+  }
+}
+
+void TizenWebEngineContext::OnAsyncRequest(wv_context_h, wv_intercept_request_h request, void* token)
+{
+  auto bridge = AsyncRequests::Bridge::Find(token);
+  if(!bridge)
+  {
+    wv_intercept_request_ignore(request);
+    return;
+  }
+  AsyncRequests::Metadata metadata{};
+  metadata.viewId = AsyncRequests::Origins::Get(wv_intercept_request_view_get(request));
+  const char* url = wv_intercept_request_url_get(request);
+  const char* method = wv_intercept_request_http_method_get(request);
+  metadata.url = url ? url : "";
+  metadata.method = method ? method : "";
+
+  GHashTable* headers = wv_intercept_request_headers_get(request);
+  if(headers)
+  {
+    g_hash_table_foreach(headers, [](gpointer key, gpointer value, gpointer data)
+    {
+      static_cast<Dali::Property::Map*>(data)->Insert(static_cast<const char*>(key), static_cast<const char*>(value));
+    }, &metadata.headers);
+  }
+
+  AsyncRequests::Operations operations;
+  operations.ignore = [request] { return wv_intercept_request_ignore(request); };
+  operations.status = [request](int32_t code, const std::string& text)
+  {
+    return wv_intercept_request_response_status_set(request, code, text.c_str());
+  };
+  operations.header = [request](const std::string& name, const std::string& value)
+  {
+    return wv_intercept_request_response_header_add(request, name.c_str(), value.c_str());
+  };
+  operations.response = [request](const std::string& responseHeaders, const uint8_t* body, size_t length)
+  {
+    static const uint8_t empty = 0;
+    return wv_intercept_request_response_set(request, responseHeaders.c_str(), reinterpret_cast<const char*>(body ? body : &empty), static_cast<uint32_t>(length));
+  };
+  operations.body = [request](const uint8_t* body, size_t length)
+  {
+    static const uint8_t empty = 0;
+    return wv_intercept_request_response_body_set(request, reinterpret_cast<const char*>(body ? body : &empty), static_cast<uint32_t>(length));
+  };
+  operations.chunk = [request](const uint8_t* body, size_t length)
+  {
+    return wv_intercept_request_response_write_chunk(request, reinterpret_cast<const char*>(body), static_cast<uint32_t>(length));
+  };
+  bridge->Intercept(request, std::move(metadata), std::move(operations));
 }
 
 void TizenWebEngineContext::OnRequestIntercepted(wv_context_h, wv_intercept_request_h request, void* userData)

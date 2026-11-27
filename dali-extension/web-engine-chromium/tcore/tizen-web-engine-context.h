@@ -19,6 +19,9 @@
  */
 
 // EXTERNAL INCLUDES
+#include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-async-request.h>
+#include "../../web-engine-common/web-engine-async-request.h"
 #include <glib.h>
 
 #include <dali/devel-api/adaptor-framework/event-thread-callback.h>
@@ -38,9 +41,11 @@ namespace Plugin
 /**
  * @brief A class TizenWebEngineContext for context of chromium.
  */
-class TizenWebEngineContext : public Dali::WebEngineContext, public Dali::WebEngineContextConfiguration
+class TizenWebEngineContext : public Dali::WebEngineContext, public Dali::WebEngineContextConfiguration, public Dali::WebEngineAsyncRequestContext, public Dali::Integration::WebEngineNativeHandleProvider
 {
 public:
+  Dali::Any GetNativeHandle() const override;
+
   bool SetCacheEnabled(bool enabled) override;
   bool SetCertificatePath(const std::string& path) override;
   bool RequestDeleteAllWebStorage() override;
@@ -57,6 +62,11 @@ public:
    * @brief Destructor.
    */
   ~TizenWebEngineContext();
+  void StopAsyncRequests();
+  bool SetRequestInterceptedCallback(InterceptedCallback callback) override;
+  bool SetRequestCancelledCallback(CancelledCallback callback) override;
+  void SetRequestOrigin(Dali::WebEnginePlugin* plugin, uint32_t id) override;
+
 
   /**
    * @brief Unregister some callbacks of Context.
@@ -277,6 +287,11 @@ private:
    * @param[in] request http request
    * @param[in] data data for callback
    */
+  bool EnsureAsyncRequests();
+  static void OnAsyncRequest(wv_context_h, wv_intercept_request_h, void*);
+  static void OnAsyncInvalidation(wv_context_h, wv_intercept_request_h, void*);
+  std::shared_ptr<AsyncRequests::Bridge> mAsyncRequests;
+
   static void OnRequestIntercepted(wv_context_h context, wv_intercept_request_h request, void* data);
 
   /**
