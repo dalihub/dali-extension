@@ -214,10 +214,6 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t width, uint32_t hei
 {
   (void)argc;
   (void)argv;
-  if(!InitializeWebEngineLwe())
-  {
-    return nullptr;
-  }
   return Create(width, height, GetLanguage(), GetTimezone());
 }
 
@@ -226,6 +222,11 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t           width,
                                                     const std::string& locale,
                                                     const std::string& timezoneId)
 {
+  if(!AcquireRuntime())
+  {
+    return nullptr;
+  }
+
   mDestroying              = false;
   mLweRenderingRequested   = false;
   mInIdleState             = false;
@@ -250,11 +251,6 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t           width,
   if(!InitRenderingContext())
   {
     Destroy();
-    return nullptr;
-  }
-
-  if(!InitializeWebEngineLwe())
-  {
     return nullptr;
   }
 
@@ -487,6 +483,7 @@ void WebEngineLweBackendTizen::Destroy()
   mRenderingWaitsForBuffer = false;
 
   mDestroying = false;
+  ReleaseRuntime();
 }
 
 void WebEngineLweBackendTizen::SetSize(uint32_t width, uint32_t height)
