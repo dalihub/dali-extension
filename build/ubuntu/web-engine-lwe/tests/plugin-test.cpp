@@ -51,10 +51,6 @@ public:
     mFirst.reset();
     mSecond.reset();
     mProbe.shutdown();
-    if(LWE::LWE::IsInitialized())
-    {
-      LWE::LWE::Finalize();
-    }
   }
 
   int result() const
@@ -143,6 +139,10 @@ private:
         mSecond->Destroy();
         mSecond->Destroy();
         mSecond.reset();
+        if(!LWE::LWE::IsInitialized())
+        {
+          throw std::runtime_error("LWE finalized while another WebView was alive");
+        }
         mFirst->SetSize(257, 129);
         mFirst->EvaluateJavaScript("document.body.style.backgroundColor='#00ff00'", {});
         mStage = 1;
@@ -152,26 +152,31 @@ private:
         std::puts("JavaScript update and resize survived destruction of the other WebView");
         mFirst->Destroy();
         mFirst->Destroy();
+        mStage = 2;
+      }
+      else if(mStage == 2 && !LWE::LWE::IsInitialized())
+      {
+        std::puts("Last WebView finalized LWE");
         mFirst->Create(640, 480, "en-US", "UTC");
         mFirst->SetSize(301, 177);
         mFirst->LoadHtmlString(BLUE_PAGE);
-        mStage = 2;
+        mStage = 3;
       }
-      else if(mStage == 2 && matches(*mFirst, 301, 177, 0, 0, 255))
+      else if(mStage == 3 && matches(*mFirst, 301, 177, 0, 0, 255))
       {
         if(mFrames == 0)
         {
           throw std::runtime_error("No frame callbacks reached the DALi event thread");
         }
-        mStage = 3;
+        mStage = 4;
         mFirst->RegisterFrameRenderedCallback([this]()
         {
           mFirst.reset();
-          mStage = 4;
+          mStage = 5;
         });
         mFirst->EvaluateJavaScript("document.body.style.backgroundColor='#ff0000'", {});
       }
-      else if(mStage == 4)
+      else if(mStage == 5 && !LWE::LWE::IsInitialized())
       {
         std::printf("LWE plugin tests passed (%u frame callbacks, including destruction inside a frame callback)\n", mFrames);
         mResult = 0;

@@ -166,6 +166,9 @@ void VectorAnimationRendererX::PrepareTarget(std::shared_ptr<RenderingData> rend
   renderingDataImpl->mTexture                          = Texture::New(Dali::TextureType::TEXTURE_2D, Dali::Pixel::BGRA8888, renderingDataImpl->mWidth, renderingDataImpl->mHeight);
   renderingDataImpl->mPixelBuffer                      = Dali::PixelBuffer::New(renderingDataImpl->mWidth, renderingDataImpl->mHeight, Dali::Pixel::BGRA8888);
   renderingDataImpl->mLottieSurface                    = rlottie::Surface(reinterpret_cast<uint32_t*>(renderingDataImpl->mPixelBuffer.GetBuffer()), renderingDataImpl->mWidth, renderingDataImpl->mHeight, static_cast<size_t>(renderingDataImpl->mPixelBuffer.GetStrideBytes()));
+
+  // rlottie rasterizes ARGB32 with pre-multiplied colors.
+  renderingDataImpl->mPixelBuffer.SetAlphaPreMultiplied(true);
 }
 
 bool VectorAnimationRendererX::IsTargetPrepared()

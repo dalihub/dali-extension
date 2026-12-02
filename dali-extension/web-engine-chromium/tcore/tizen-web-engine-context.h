@@ -38,13 +38,20 @@ namespace Plugin
 /**
  * @brief A class TizenWebEngineContext for context of chromium.
  */
-class TizenWebEngineContext : public Dali::WebEngineContext
+class TizenWebEngineContext : public Dali::WebEngineContext, public Dali::WebEngineContextConfiguration
 {
 public:
+  bool SetCacheEnabled(bool enabled) override;
+  bool SetCertificatePath(const std::string& path) override;
+  bool RequestDeleteAllWebStorage() override;
+  void SetTimeOffset(double offset) override;
+  void SetTimeZoneOffset(double zoneOffset, double daylightSavingTime) override;
+  bool SetMaxRefreshRate(int32_t rate) override;
+
   /**
    * @brief Constructor.
    */
-  TizenWebEngineContext(wv_context_h context, bool isIncognito);
+  explicit TizenWebEngineContext(wv_context_h context);
 
   /**
    * @brief Destructor.
@@ -325,7 +332,6 @@ private:
   WebEngineMimeOverriddenCallback         mWebMimeOverriddenCallback;
   WebEngineRequestInterceptedCallback     mWebRequestInterceptedCallback;
   wv_context_h                            mWvContext;
-  bool                                    mIsIncognito;
 };
 
 } // namespace Plugin

@@ -34,6 +34,11 @@ namespace DALI_NAMESPACE
 {
 namespace Plugin
 {
+bool InitializeWebEngineLweBackend(uint32_t argc, char** argv);
+bool InitializeWebEngineLwe();
+bool AcquireWebEngineLwe();
+void ReleaseWebEngineLwe();
+
 /**
  * Platform boundary for the LWE plugin.
  *
@@ -49,6 +54,7 @@ public:
 
   virtual ~WebEngineLweBackend() = default;
 
+  /** Returns nullptr on creation failure. Destroy() must remain safe afterward. */
   virtual LWE::WebContainer* Create(uint32_t           width,
                                     uint32_t           height,
                                     const std::string& locale,
@@ -59,6 +65,7 @@ public:
                                     uint32_t argc,
                                     char**   argv) = 0;
 
+  /** Releases partial initialization as well as a live container; repeatable. */
   virtual void Destroy() = 0;
 
   virtual void SetSize(uint32_t width, uint32_t height) = 0;
@@ -83,6 +90,28 @@ public:
    * run there may execute it immediately.
    */
   virtual void DispatchToEventThread(Task task) = 0;
+
+protected:
+  bool AcquireRuntime()
+  {
+    if(!mUsesRuntime)
+    {
+      mUsesRuntime = AcquireWebEngineLwe();
+    }
+    return mUsesRuntime;
+  }
+
+  void ReleaseRuntime()
+  {
+    if(mUsesRuntime)
+    {
+      mUsesRuntime = false;
+      ReleaseWebEngineLwe();
+    }
+  }
+
+private:
+  bool mUsesRuntime{false};
 };
 
 /**

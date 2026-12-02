@@ -16,12 +16,12 @@
  */
 
 #include "web-engine-lwe-backend-win.h"
+#include <dali/devel-api/adaptor-framework/native-image-devel.h>
 #include "web-engine-lwe-angle-renderer.h"
 
 #include <LWEWebView.h>
 
 #include <dali/devel-api/adaptor-framework/application-devel.h>
-#include <dali/devel-api/adaptor-framework/native-image-devel.h>
 #include <dali/integration-api/debug.h>
 #include <dali/public-api/adaptor-framework/native-image.h>
 #include <dali/public-api/images/pixel.h>
@@ -37,15 +37,15 @@ namespace Plugin
 {
 namespace
 {
-constexpr Dali::Pixel::Format RENDER_BUFFER_PIXEL_FORMAT = Dali::Pixel::RGBA8888;
-constexpr uint32_t SAFE_INITIAL_WEB_VIEW_WIDTH = 1920u;
-constexpr uint32_t SAFE_INITIAL_WEB_VIEW_HEIGHT = 1080u;
+constexpr Dali::Pixel::Format RENDER_BUFFER_PIXEL_FORMAT   = Dali::Pixel::RGBA8888;
+constexpr uint32_t            SAFE_INITIAL_WEB_VIEW_WIDTH  = 1920u;
+constexpr uint32_t            SAFE_INITIAL_WEB_VIEW_HEIGHT = 1080u;
 
 // LWE's mask rendering allocates width * height * 4 byte CPU buffers. These
 // limits keep malformed WebView geometry from exhausting the process before
 // Starfish can render a frame. They still allow an 8K-by-8K WebView.
 constexpr uint32_t MAX_WEB_VIEW_DIMENSION = 8192u;
-constexpr uint64_t MAX_WEB_VIEW_PIXELS = 64ull * 1024ull * 1024ull;
+constexpr uint64_t MAX_WEB_VIEW_PIXELS    = 64ull * 1024ull * 1024ull;
 
 bool IsSupportedWebViewSize(uint32_t width, uint32_t height)
 {
@@ -61,7 +61,7 @@ bool IsSupportedWebViewSize(uint32_t width, uint32_t height)
 
   return static_cast<uint64_t>(width) * height <= MAX_WEB_VIEW_PIXELS;
 }
-}
+} //namespace
 
 WebEngineLweBackendWin::WebEngineLweBackendWin()
 : mWebContainer(nullptr),
@@ -79,11 +79,11 @@ WebEngineLweBackendWin::~WebEngineLweBackendWin()
   Destroy();
 }
 
-void WebEngineLweBackendWin::EnsureInitialized()
+bool InitializeWebEngineLweBackend(uint32_t, char**)
 {
   if(LWE::LWE::IsInitialized())
   {
-    return;
+    return true;
   }
 
   std::string storagePath = Dali::DevelApplication::GetDataPath();
@@ -101,6 +101,7 @@ void WebEngineLweBackendWin::EnsureInitialized()
   // messages. LWE therefore owns a separate thread and all DALi work is
   // marshalled back through EventThreadCallback.
   LWE::LWE::Initialize(storagePath.c_str(), LWE::InitializeOption::PreferSeparateThread);
+  return LWE::LWE::IsInitialized();
 }
 
 LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width, uint32_t height, uint32_t, char**)
@@ -108,19 +109,22 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width, uint32_t heigh
   return Create(width, height, "en-US", "UTC");
 }
 
-LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width,
-  uint32_t height,
-  const std::string& locale,
-  const std::string& timezoneId)
+LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t           width,
+                                                  uint32_t           height,
+                                                  const std::string& locale,
+                                                  const std::string& timezoneId)
 {
   // LWE can produce invalid mask geometry when content is loaded in a very
   // small viewport before layout supplies the WebView's final display area.
-  const uint32_t initialWidth = std::max(width, SAFE_INITIAL_WEB_VIEW_WIDTH);
+  const uint32_t initialWidth  = std::max(width, SAFE_INITIAL_WEB_VIEW_WIDTH);
   const uint32_t initialHeight = std::max(height, SAFE_INITIAL_WEB_VIEW_HEIGHT);
 
-  EnsureInitialized();
+  if(!AcquireRuntime())
+  {
+    return nullptr;
+  }
 
-  mAcceptTasks = true;
+  mAcceptTasks         = true;
   mEventThreadCallback = std::make_shared<Dali::EventThreadCallback>(
     Dali::MakeCallback(this, &WebEngineLweBackendWin::ProcessEventTasks));
 
@@ -130,9 +134,14 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width,
   {
     HandleFrame(std::move(pixels), frameWidth, frameHeight);
   });
-  DALI_ASSERT_ALWAYS(mRenderer->Initialize(initialWidth, initialHeight) && "Failed to initialize LWE ANGLE renderer");
+  if(!mRenderer->Initialize(initialWidth, initialHeight))
+  {
+    DALI_LOG_ERROR("WebEngineLwe: failed to initialize ANGLE renderer\n");
+    Destroy();
+    return nullptr;
+  }
 
-  WebEngineLweAngleRenderer* renderer = mRenderer.get();
+  WebEngineLweAngleRenderer*                 renderer = mRenderer.get();
   LWE::WebContainer::RendererGLConfiguration configuration;
   configuration.onMakeCurrent = [renderer](LWE::WebContainer*)
   {
@@ -181,7 +190,12 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t width,
     timezoneId.c_str()};
 
   mWebContainer = LWE::WebContainer::CreateGL(arguments, configuration);
-  DALI_ASSERT_ALWAYS(mWebContainer && "Failed to create LWE OpenGL WebContainer");
+  if(!mWebContainer)
+  {
+    DALI_LOG_ERROR("WebEngineLwe: failed to create OpenGL WebContainer\n");
+    Destroy();
+    return nullptr;
+  }
 
   return mWebContainer;
 }
@@ -232,6 +246,7 @@ void WebEngineLweBackendWin::Destroy()
     mReadyHeight        = 0u;
     mFrameUploadPending = false;
   }
+  ReleaseRuntime();
 }
 
 void WebEngineLweBackendWin::SetSize(uint32_t width, uint32_t height)
@@ -340,6 +355,9 @@ void WebEngineLweBackendWin::UploadFrame()
     mNativeImage = Dali::NativeImage::New(width, height, Dali::NativeImage::COLOR_DEPTH_32);
     mImageWidth  = width;
     mImageHeight = height;
+
+    // LWE renders pre-multiplied colors. A texture reads the declaration when it is created.
+    mNativeImage->SetAlphaPreMultiplied(true);
   }
 
   Dali::DevelNativeImage::SetPixels(*mNativeImage, pixels.data(), RENDER_BUFFER_PIXEL_FORMAT);

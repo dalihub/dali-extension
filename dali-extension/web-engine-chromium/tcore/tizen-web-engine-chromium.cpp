@@ -34,8 +34,6 @@
 #include "tizen-web-engine-settings.h"
 #include "tizen-web-engine-user-media-permission-request.h"
 
-#include "../../integration-api/tizen-core-wl-display-util.h"
-
 #include <glib.h>
 
 // The WV interface is backend neutral: it takes the native window as a void*.
@@ -131,13 +129,28 @@ Ret ExecuteCallbackReturn(Callback callback, std::unique_ptr<Arg> arg)
   return returnVal;
 }
 
+/**
+ * @brief Creates the native image the web engine renders into.
+ * The web engine renders pre-multiplied colors, so the image declares it.
+ */
+NativeImagePtr CreateNativeImage()
+{
+  NativeImagePtr nativeImage = NativeImage::New(0, 0, NativeImage::COLOR_DEPTH_DEFAULT);
+  if(nativeImage)
+  {
+    nativeImage->SetAlphaPreMultiplied(true);
+  }
+  return nativeImage;
+}
+
 } // Anonymous namespace
 
 TizenWebEngineChromium::TizenWebEngineChromium()
-: mDaliImageSrc(NativeImage::New(0, 0, NativeImage::COLOR_DEPTH_DEFAULT)),
+: mDaliImageSrc(CreateNativeImage()),
   mWebView(nullptr),
   mWidth(0),
   mHeight(0),
+  mViewOrigin(0.0f, 0.0f),
   mIsIncognito(false),
   mWebUserMediaPermissionRequest(nullptr),
   mDeviceListGet(nullptr)
@@ -149,69 +162,57 @@ TizenWebEngineChromium::~TizenWebEngineChromium()
   Destroy();
 }
 
+bool TizenWebEngineChromium::InitializeNativeImageRendering(uint32_t width, uint32_t height, const std::string& locale, const std::string& timezoneId)
+{
+  if(mWebView)
+  {
+    return false;
+  }
+  Create(width, height, locale, timezoneId);
+  return mWebView != nullptr;
+}
+
+WebEngineDirectRenderingSessionPtr TizenWebEngineChromium::InitializeDirectRendering(uint32_t, uint32_t, const std::string&, const std::string&)
+{
+  // Not implemented: the native backend has no external-target rendering connection.
+  return {};
+}
+
 void TizenWebEngineChromium::Create(uint32_t width, uint32_t height, const std::string& locale, const std::string& timezoneID)
 {
-  // Check if web engine is available and make sure that web engine is initialized.
-  if(!WebEngineManager::IsAvailable())
-  {
-    DALI_LOG_ERROR("Web engine has been terminated in current process.");
-    return;
-  }
-
-  mWidth  = width;
-  mHeight = height;
-  InitWebView(false);
-  WebEngineManager::Get().Add(mWebView, this, false);
+  CreateWithProfile(width, height, WebEngineManager::Get().GetDefaultProfile());
 }
 
-void TizenWebEngineChromium::Create(uint32_t width, uint32_t height, uint32_t argc, char** argv)
+void TizenWebEngineChromium::Create(uint32_t width, uint32_t height, uint32_t, char**)
 {
-  // Route through WebEngineManager so the tcore switches are appended to the
-  // application's own arguments; base::CommandLine only honours the first
-  // caller, so setting argv directly here would drop them.
-  WebEngineManager::SetArguments(static_cast<int>(argc), argv);
-
-  // Check if web engine is available and make sure that web engine is initialized.
-  if(!WebEngineManager::IsAvailable())
-  {
-    DALI_LOG_ERROR("Web engine has been terminated in current process.");
-    return;
-  }
-
-  bool incognito = false;
-  for(uint32_t idx = 0; idx < argc; ++idx)
-  {
-    if(strstr(argv[idx], "--incognito"))
-    {
-      incognito = true;
-      break;
-    }
-  }
-
-  mWidth  = width;
-  mHeight = height;
-  InitWebView(incognito);
-  WebEngineManager::Get().Add(mWebView, this, incognito);
+  Create(width, height, "", "");
 }
 
-void TizenWebEngineChromium::InitWebView(bool incognito)
+bool TizenWebEngineChromium::CreateWithProfile(uint32_t width, uint32_t height, WebEngineManager::ProfilePtr profile)
 {
-  mIsIncognito         = incognito;
-  wv_context_h context = nullptr;
-  if(mIsIncognito)
+  if(!WebEngineManager::IsAvailable() || !profile || !profile->context)
   {
-    // wv_view_create*() takes no canvas: WV owns the surface, so the offscreen
-    // Ecore_Evas window that ewk_view_add() needed is gone.
-    mWebView = wv_view_create_in_incognito_mode();
-    context  = wv_view_context_get(mWebView);
+    return false;
   }
-  else
+  Destroy();
+  mProfile     = std::move(profile);
+  mIsIncognito = mProfile->incognito;
+  mWidth       = width;
+  mHeight      = height;
+  mWebView     = wv_view_add_with_context(mProfile->context);
+  if(!mWebView)
   {
-    context  = wv_context_default_get();
-    mWebView = wv_view_create();
+    DALI_LOG_ERROR("Native view creation with profile failed\n");
+    mProfile.reset();
+    return false;
   }
-  WebEngineManager::Get().SetContext(context, mIsIncognito);
-  wv_context_max_refresh_rate_set(context, 60);
+  InitWebView();
+  WebEngineManager::Get().Add(mWebView, this);
+  return true;
+}
+
+void TizenWebEngineChromium::InitWebView()
+{
   wv_view_offscreen_rendering_enabled_set(mWebView, true);
 
   tizen_core_wl_window_h win = AnyCast<tizen_core_wl_window_h>(Adaptor::Get().GetNativeWindowHandle());
@@ -275,14 +276,21 @@ void TizenWebEngineChromium::InitWebView(bool incognito)
 void TizenWebEngineChromium::Destroy()
 {
   mJavaScriptInjectedCallbacks.clear();
+  mJavaScriptEvaluatedCallbacks.clear();
 
-  if(WebEngineManager::IsAvailable() && mWebView != nullptr)
+  if(mWebView != nullptr)
   {
-    WebEngineManager::Get().Remove(mWebView, mIsIncognito);
+    WebEngineManager::Get().Remove(mWebView);
   }
 
-  wv_view_destroy(mWebView);
-  mWebView = nullptr;
+  if(mWebView)
+  {
+    wv_view_destroy(mWebView);
+    mWebView = nullptr;
+  }
+  mWebEngineSettings.reset();
+  mWebEngineBackForwardList.reset();
+  mProfile.reset();
 }
 
 bool TizenWebEngineChromium::IsIncognito() const
@@ -456,8 +464,30 @@ void TizenWebEngineChromium::GoBack()
 
 void TizenWebEngineChromium::EvaluateJavaScript(const std::string& script, JavaScriptMessageHandlerCallback resultHandler)
 {
-  mJavaScriptEvaluatedCallback = resultHandler;
-  wv_view_script_execute(mWebView, script.c_str(), &TizenWebEngineChromium::OnJavaScriptEvaluated, this);
+  if(!resultHandler)
+  {
+    // Nothing waits for the result: do not register a result callback at all.
+    wv_view_script_execute(mWebView, script.c_str(), nullptr, nullptr);
+    return;
+  }
+
+  // The result arrives asynchronously, and further scripts may be evaluated
+  // before it does. Keep the handler per request and carry the request id as
+  // the user data, so every result finds its own handler.
+  //
+  // The id is unique across web views, not only within this one. The engine
+  // keeps the view handle and this id until the result arrives, and nothing
+  // guarantees that this is before the view is destroyed. A view created
+  // afterwards may get the same handle; with a per-view counter the late
+  // result could then match one of its pending requests.
+  static uintptr_t nextRequestId = 0u;
+  const uintptr_t  requestId     = ++nextRequestId;
+  mJavaScriptEvaluatedCallbacks[requestId] = resultHandler;
+  if(!wv_view_script_execute(mWebView, script.c_str(), &TizenWebEngineChromium::OnJavaScriptEvaluated, reinterpret_cast<void*>(requestId)))
+  {
+    // The engine did not take the request, so no result will come.
+    mJavaScriptEvaluatedCallbacks.erase(requestId);
+  }
 }
 
 void TizenWebEngineChromium::AddJavaScriptMessageHandler(const std::string& exposedObjectName, JavaScriptMessageHandlerCallback handler)
@@ -534,7 +564,9 @@ void TizenWebEngineChromium::ClearHistory()
 
 void TizenWebEngineChromium::ClearAllTilesResources()
 {
-  wv_view_clear_all_tiles_resources(mWebView);
+  // TODO: wv_view_clear_all_tiles_resources() is not declared in the web view
+  // API yet. Enable it when the API is available.
+  // wv_view_clear_all_tiles_resources(mWebView);
 }
 
 std::string TizenWebEngineChromium::GetUserAgent() const
@@ -619,6 +651,11 @@ bool TizenWebEngineChromium::SendTouchEvent(const Dali::TouchEvent& touch)
 #endif
 }
 
+Dali::Vector2 TizenWebEngineChromium::ToViewPosition(const Dali::Vector2& screenPosition) const
+{
+  return screenPosition - mViewOrigin;
+}
+
 bool TizenWebEngineChromium::FeedMouseEvent(const TouchEvent& touch)
 {
   wv_mouse_button_type_e type = (wv_mouse_button_type_e)0;
@@ -649,23 +686,20 @@ bool TizenWebEngineChromium::FeedMouseEvent(const TouchEvent& touch)
   {
     case PointState::DOWN:
     {
-      float x = touch.GetScreenPosition(0).x;
-      float y = touch.GetScreenPosition(0).y;
-      wv_view_feed_mouse_down(mWebView, type, x, y);
+      const Dali::Vector2 position = ToViewPosition(touch.GetScreenPosition(0));
+      wv_view_feed_mouse_down(mWebView, type, position.x, position.y);
       break;
     }
     case PointState::UP:
     {
-      float x = touch.GetScreenPosition(0).x;
-      float y = touch.GetScreenPosition(0).y;
-      wv_view_feed_mouse_up(mWebView, type, x, y);
+      const Dali::Vector2 position = ToViewPosition(touch.GetScreenPosition(0));
+      wv_view_feed_mouse_up(mWebView, type, position.x, position.y);
       break;
     }
     case PointState::MOTION:
     {
-      float x = touch.GetScreenPosition(0).x;
-      float y = touch.GetScreenPosition(0).y;
-      wv_view_feed_mouse_move(mWebView, x, y);
+      const Dali::Vector2 position = ToViewPosition(touch.GetScreenPosition(0));
+      wv_view_feed_mouse_move(mWebView, position.x, position.y);
       break;
     }
     default:
@@ -720,8 +754,9 @@ bool TizenWebEngineChromium::FeedTouchEvent(const TouchEvent& touch)
     // they would otherwise reach the engine as stack garbage.
     wv_touch_point_s point = {};
     point.id               = static_cast<int>(i);
-    point.x                = static_cast<int>(touch.GetScreenPosition(i).x);
-    point.y                = static_cast<int>(touch.GetScreenPosition(i).y);
+    const Dali::Vector2 position = ToViewPosition(touch.GetScreenPosition(i));
+    point.x                      = static_cast<int>(position.x);
+    point.y                      = static_cast<int>(position.y);
     point.state            = state;
     GList* pointList       = g_list_append(nullptr, &point);
     fed                    = wv_view_feed_touch_event(mWebView, type, pointList, WV_MODIFIER_NONE);
@@ -736,7 +771,7 @@ bool TizenWebEngineChromium::FeedTouchEvent(const TouchEvent& touch)
 
 void TizenWebEngineChromium::ResetDaliImageSource()
 {
-  mDaliImageSrc = NativeImage::New(0, 0, NativeImage::COLOR_DEPTH_DEFAULT);
+  mDaliImageSrc = CreateNativeImage();
 }
 
 namespace
@@ -774,12 +809,12 @@ bool TizenWebEngineChromium::SendKeyEvent(const Dali::KeyEvent& keyEvent)
   // canvas round-trip disappears.
   wv_key_event_s wvKeyEvent = {};
 
-  wvKeyEvent.timestamp = keyEvent.GetTime();
-  wvKeyEvent.key_name  = keyEvent.GetKeyName().CStr();
-  wvKeyEvent.key       = keyEvent.GetLogicalKey().CStr();
-  wvKeyEvent.string    = keyEvent.GetKeyString().CStr();
-  wvKeyEvent.key_code  = keyEvent.GetKeyCode();
-  wvKeyEvent.modifiers = ToWvModifiers(keyEvent.GetKeyModifier());
+  wvKeyEvent.timestamp   = keyEvent.GetTime();
+  wvKeyEvent.key_name    = keyEvent.GetKeyName().CStr();
+  wvKeyEvent.key         = keyEvent.GetLogicalKey().CStr();
+  wvKeyEvent.string      = keyEvent.GetKeyString().CStr();
+  wvKeyEvent.key_code    = keyEvent.GetKeyCode();
+  wvKeyEvent.modifiers   = ToWvModifiers(keyEvent.GetKeyModifier());
   wvKeyEvent.device_name = keyEvent.GetDeviceName().CStr();
 
   wv_view_send_key_event(mWebView, &wvKeyEvent, keyEvent.GetState() == Dali::KeyEvent::DOWN ? 1 : 0);
@@ -792,9 +827,8 @@ bool TizenWebEngineChromium::SendHoverEvent(const Dali::HoverEvent& event)
   {
     case PointState::MOTION:
     {
-      float x = event.GetScreenPosition(0).x;
-      float y = event.GetScreenPosition(0).y;
-      wv_view_feed_mouse_move(mWebView, x, y);
+      const Dali::Vector2 position = ToViewPosition(event.GetScreenPosition(0));
+      wv_view_feed_mouse_move(mWebView, position.x, position.y);
       break;
     }
     default:
@@ -809,9 +843,8 @@ bool TizenWebEngineChromium::SendWheelEvent(const Dali::WheelEvent& wheel)
 {
   bool  direction = wheel.GetDirection() ? false : true;
   int   step      = wheel.GetDelta();
-  float x         = wheel.GetPoint().x;
-  float y         = wheel.GetPoint().y;
-  wv_view_feed_mouse_wheel(mWebView, direction, step, x, y);
+  const Dali::Vector2 position = ToViewPosition(wheel.GetPoint());
+  wv_view_feed_mouse_wheel(mWebView, direction, step, position.x, position.y);
   return false;
 }
 
@@ -832,11 +865,20 @@ bool TizenWebEngineChromium::SetImePositionAndAlignment(Dali::Vector2 position, 
 
 void TizenWebEngineChromium::SetCursorThemeName(const std::string themeName)
 {
-  // tcore has no "give me the already connected display" call, so open one for
-  // the duration of the change and close it again.
-  tizen_core_wl_display_h display = nullptr;
-  if(!Dali::Internal::Adaptor::TcoreWlAcquireDisplay(&display))
+  // Use the display that dali-adaptor already created and connected for the
+  // window, instead of creating and connecting another tizen_core_wl_display.
+  Any nativeWindow = Adaptor::Get().GetNativeWindowHandle();
+  if(nativeWindow.Empty() || !nativeWindow.IsType<tizen_core_wl_window_h>())
   {
+    DALI_LOG_ERROR("SetCursorThemeName, native window is not available\n");
+    return;
+  }
+
+  tizen_core_wl_window_h  win     = AnyCast<tizen_core_wl_window_h>(nativeWindow);
+  tizen_core_wl_display_h display = nullptr;
+  if(!win || tizen_core_wl_window_get_display(win, &display) != TIZEN_CORE_WL_ERROR_NONE || !display)
+  {
+    DALI_LOG_ERROR("SetCursorThemeName, failed to get display from window\n");
     return;
   }
 
@@ -845,8 +887,6 @@ void TizenWebEngineChromium::SetCursorThemeName(const std::string themeName)
   {
     tizen_core_wl_seat_set_cursor_theme(seat, themeName.c_str());
   }
-
-  Dali::Internal::Adaptor::TcoreWlReleaseDisplay(display);
 }
 
 void TizenWebEngineChromium::EnableMouseEvents(bool enabled)
@@ -901,7 +941,11 @@ void TizenWebEngineChromium::ActivateAccessibility(bool activated)
 
 void TizenWebEngineChromium::FeedMouseWheel(bool yDirection, int step, int x, int y)
 {
-  wv_view_feed_mouse_wheel(mWebView, (bool)yDirection, step, x, y);
+  // The caller gives the position in the same coordinates as pointer events, as with the
+  // EWK backend, where the engine translates it by the view geometry. Convert it here so
+  // that a wheel step fed at a point lands where a touch or a mouse event at that point does.
+  const Dali::Vector2 position = ToViewPosition(Dali::Vector2(static_cast<float>(x), static_cast<float>(y)));
+  wv_view_feed_mouse_wheel(mWebView, (bool)yDirection, step, static_cast<int>(position.x), static_cast<int>(position.y));
 }
 
 void TizenWebEngineChromium::SetVideoHole(bool enabled, bool isWaylandWindow)
@@ -1005,6 +1049,8 @@ void TizenWebEngineChromium::UpdateDisplayArea(Dali::BoundsInteger displayArea)
   // SetSize() updates mWidth/mHeight, which UpdateImage() compares against the
   // incoming tbm_surface. Without it every rendered frame is dropped.
   SetSize(displayArea.width, displayArea.height);
+  // Kept for ToViewPosition(): input events arrive in screen coordinates.
+  mViewOrigin = Dali::Vector2(static_cast<float>(displayArea.x), static_cast<float>(displayArea.y));
   wv_view_geometry_set(mWebView, displayArea.x, displayArea.y, displayArea.width, displayArea.height);
 }
 
@@ -1524,15 +1570,32 @@ void TizenWebEngineChromium::OnAuthenticationChallenged(wv_view_h, wv_auth_chall
   ExecuteCallback(pThis->mHttpAuthHandlerCallback, std::move(authHandler));
 }
 
-void TizenWebEngineChromium::OnJavaScriptEvaluated(wv_view_h, const char* result, void* data)
+void TizenWebEngineChromium::OnJavaScriptEvaluated(wv_view_h view, const char* result, void* data)
 {
-  auto        pThis = static_cast<TizenWebEngineChromium*>(data);
+  // The user data is the request id (see EvaluateJavaScript()); the engine
+  // instance is looked up from the view, which also tells whether it is alive.
+  auto plugin = WebEngineManager::Get().Find(view);
+  if(!plugin)
+  {
+    return;
+  }
+  auto pThis    = static_cast<TizenWebEngineChromium*>(plugin);
+  auto iterator = pThis->mJavaScriptEvaluatedCallbacks.find(reinterpret_cast<uintptr_t>(data));
+  if(iterator == pThis->mJavaScriptEvaluatedCallbacks.end())
+  {
+    return;
+  }
+
+  // Take the handler out first: it may evaluate another script.
+  JavaScriptMessageHandlerCallback handler = std::move(iterator->second);
+  pThis->mJavaScriptEvaluatedCallbacks.erase(iterator);
+
   std::string jsResult;
   if(result != nullptr)
   {
     jsResult = result;
   }
-  ExecuteCallback(pThis->mJavaScriptEvaluatedCallback, jsResult);
+  ExecuteCallback(handler, jsResult);
 }
 
 void TizenWebEngineChromium::OnJavaScriptInjected(wv_view_h o, wv_script_message_s message)

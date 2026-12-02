@@ -36,7 +36,11 @@ Dali::WebEngineCookieManager::CookieAcceptPolicy WebEngineLweCookieManager::GetC
 
 void WebEngineLweCookieManager::ClearCookies()
 {
-  ClearWebEngineLweCookies();
+  if(AcquireWebEngineLwe())
+  {
+    ClearWebEngineLweCookies();
+    ReleaseWebEngineLwe();
+  }
 }
 
 void WebEngineLweCookieManager::SetPersistentStorage(const std::string&, CookiePersistentStorage)

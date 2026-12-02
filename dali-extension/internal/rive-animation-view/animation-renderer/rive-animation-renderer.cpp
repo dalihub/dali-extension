@@ -219,6 +219,9 @@ void RiveAnimationRenderer::SetSize(uint32_t width, uint32_t height)
 
   mTargetSurface = NativeImageQueue::New(width, height, NativeImageQueue::ColorFormat::BGRA8888);
 
+  // Rive rasterizes pre-multiplied colors. The texture reads the declaration when it is created.
+  mTargetSurface->SetAlphaPreMultiplied(true);
+
   mTexture = Texture::New(*mTargetSurface);
 
   if(mRenderer)

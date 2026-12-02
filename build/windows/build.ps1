@@ -6,7 +6,10 @@ param(
   [switch]$Clean,
   [switch]$SkipLWEInstall,
   [switch]$RendererTests,
-  [int]$Jobs = 8
+  [int]$Jobs = 8,
+  [ValidateSet("LWE", "Chromium")]
+  [string]$WebEngine = "LWE",
+  [switch]$PluginTests
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,23 +34,65 @@ if($EnvironmentConfiguration -and $EnvironmentConfiguration -ne $Configuration)
 }
 $SdkRoot = $env:DALI_WINDOWS_SDK_ROOT
 $InstallPrefix = $env:DALI_PREFIX
+if($SdkRoot -and -not $VcpkgRoot -and -not $env:DALI_VCPKG_ROOT -and
+   (Test-Path -LiteralPath (Join-Path $SdkRoot "vcpkg\scripts\buildsystems\vcpkg.cmake")))
+{
+  $VcpkgRoot = Join-Path $SdkRoot "vcpkg"
+}
 $Context = New-DaliBuildContext `
   -WindowsDependenciesRoot $WindowsDependenciesRoot `
   -VcpkgRoot $VcpkgRoot `
-  -InstallPrefix $InstallPrefix `
-  -SdkRoot $SdkRoot
+  -InstallPrefix $InstallPrefix
+if($SdkRoot)
+{
+  $Context.SdkRoot = $SdkRoot
+}
 Initialize-DaliBuildEnvironment -Context $Context
 
-$ConfigurationName = $Configuration.ToLowerInvariant()
-$ConfigurationRoot = Join-Path $Context.SdkRoot $ConfigurationName
-$SdkStarfishRuntime = Join-Path $ConfigurationRoot "bin\Starfish.dll"
-$InstalledStarfish = Join-Path $Context.InstallPrefix "bin\Starfish.dll"
 $CorePackage = Join-Path $Context.InstallPrefix "share\dali3-core"
 $AdaptorPackage = Join-Path $Context.InstallPrefix "share\dali3-adaptor"
 Assert-DaliPaths -Paths @(
   (Join-Path $CorePackage "dali3-core-config.cmake"),
   (Join-Path $AdaptorPackage "dali3-adaptor-config.cmake")
 ) -Description "DALi package; build dali-core and dali-adaptor first"
+if($WebEngine -eq "Chromium")
+{
+  if($RendererTests -or $SkipLWEInstall)
+  {
+    throw "-RendererTests and -SkipLWEInstall apply to the LWE plugin."
+  }
+  $BuildDirectory = Join-Path $Context.BuildRoot "dali-extension\chromium-web-engine-plugin\$Configuration"
+  $Arguments = (Get-DaliCommonCMakeArguments -Context $Context -Configuration $Configuration) + @(
+    "-DDALI_CHROMIUM_BUILD_PLUGIN_TESTS=$($PluginTests.IsPresent)",
+    "-Ddali3-core_DIR=$CorePackage",
+    "-Ddali3-adaptor_DIR=$AdaptorPackage"
+  )
+  Invoke-DaliCMakeProject `
+    -Name "dali-extension Chromium plugin ($Configuration)" `
+    -SourceDirectory (Join-Path $PSScriptRoot "web-engine-chromium") `
+    -BuildDirectory $BuildDirectory `
+    -ConfigureArguments $Arguments `
+    -Clean:$Clean `
+    -Jobs $Jobs
+  Assert-DaliPaths -Paths @((Join-Path $Context.InstallPrefix "bin\dali3-web-engine-chromium-plugin.dll")) `
+    -Description "Installed Chromium plugin"
+  if($PluginTests)
+  {
+    Invoke-DaliNative -Step "Chromium plugin loader test" -Command "ctest.exe" -Arguments @(
+      "--test-dir", $BuildDirectory, "--output-on-failure", "--no-tests=error"
+    )
+  }
+  return
+}
+if($PluginTests)
+{
+  throw "-PluginTests requires -WebEngine Chromium."
+}
+
+$ConfigurationName = $Configuration.ToLowerInvariant()
+$ConfigurationRoot = Join-Path $Context.SdkRoot $ConfigurationName
+$SdkStarfishRuntime = Join-Path $ConfigurationRoot "bin\Starfish.dll"
+$InstalledStarfish = Join-Path $Context.InstallPrefix "bin\Starfish.dll"
 $RequiredStarfishPaths = @(
   (Join-Path $ConfigurationRoot "include\LWEWebView.h"),
   (Join-Path $ConfigurationRoot "include\LWEWorker.h"),
