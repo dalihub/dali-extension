@@ -744,6 +744,17 @@ private:
   bool FeedTouchEvent(const TouchEvent& touch);
 
   /**
+   * @brief Converts a screen position of an input event to a position relative to the view.
+   *
+   * DALi reports pointer positions in screen coordinates. The EWK backend received them as
+   * canvas coordinates and Evas translated them with the object geometry. The native WV view
+   * has no canvas: wv_view_geometry_set() only stores the position, and the input entry points
+   * take coordinates relative to the view. Without this conversion a pointer event is applied
+   * off by the view's screen offset, and dropped when it falls outside the view's own size.
+   */
+  Dali::Vector2 ToViewPosition(const Dali::Vector2& screenPosition) const;
+
+  /**
    * @brief Destroy and re-create native image.
    */
   void ResetDaliImageSource();
@@ -753,6 +764,7 @@ private:
   wv_view_h                                                         mWebView;
   uint32_t                                                          mWidth;
   uint32_t                                                          mHeight;
+  Dali::Vector2                                                     mViewOrigin; ///< Screen position of the view, from UpdateDisplayArea()
   bool                                                              mIsIncognito;
   std::unique_ptr<WebEngineBackForwardList>                         mWebEngineBackForwardList;
   std::unique_ptr<WebEngineSettings>                                mWebEngineSettings;
@@ -791,7 +803,11 @@ private:
   VideoPlayingCallback                        mVideoPlayingCallback;
   GeolocationPermissionCallback               mGeolocationPermissionCallback;
   PlainTextReceivedCallback                   mPlainTextReceivedCallback;
-  JavaScriptMessageHandlerCallback            mJavaScriptEvaluatedCallback;
+  /// Result callbacks of pending EvaluateJavaScript() requests, by request id.
+  /// Request ids are unique across web views (see EvaluateJavaScript()).
+  /// One slot per request: a second request must not replace the callback of a
+  /// request whose result has not arrived yet.
+  std::unordered_map<uintptr_t, JavaScriptMessageHandlerCallback> mJavaScriptEvaluatedCallbacks;
   JavaScriptEntireMessageHandlerCallback      mJavaScriptEntireMessageReceivedCallback;
   WebEngineWebAuthDisplayQRCallback           mWebAuthDisplayQRCallback;
   WebEngineWebAuthResponseCallback            mWebAuthResponseCallback;

@@ -116,6 +116,20 @@ std::string GetTimezone()
   free(timezone);
   return result;
 }
+
+/**
+ * @brief Creates the native image the web engine renders into.
+ * LWE renders pre-multiplied colors, so the image declares it.
+ */
+Dali::NativeImagePtr CreateNativeImage()
+{
+  Dali::NativeImagePtr nativeImage = Dali::NativeImage::New(0u, 0u, Dali::NativeImage::COLOR_DEPTH_DEFAULT);
+  if(nativeImage)
+  {
+    nativeImage->SetAlphaPreMultiplied(true);
+  }
+  return nativeImage;
+}
 } // unnamed namespace
 
 WebEngineLweBackendTizen::WebEngineLweBackendTizen()
@@ -130,7 +144,7 @@ WebEngineLweBackendTizen::WebEngineLweBackendTizen()
 #else
 : mWebContainer(nullptr),
 #endif
-  mNativeImage(Dali::NativeImage::New(0u, 0u, Dali::NativeImage::COLOR_DEPTH_DEFAULT)),
+  mNativeImage(CreateNativeImage()),
   mNativeDisplay(nullptr),
   mEglDisplay(EGL_NO_DISPLAY),
   mEglConfig(nullptr),
@@ -500,11 +514,11 @@ void WebEngineLweBackendTizen::SetSize(uint32_t width, uint32_t height)
       return;
     }
 
-    mOutputWidth = width;
-    mOutputHeight = height;
-    mOutputStride = width * sizeof(uint32_t);
+    mOutputWidth                  = width;
+    mOutputHeight                 = height;
+    mOutputStride                 = width * sizeof(uint32_t);
     tbm_surface_h previousSurface = mTbmSurface;
-    mTbmSurface = surface;
+    mTbmSurface                   = surface;
     mNativeImage->SetSource(Dali::Any(mTbmSurface));
     if(previousSurface && tbm_surface_destroy(previousSurface) != TBM_SURFACE_ERROR_NONE)
     {
@@ -525,7 +539,7 @@ void WebEngineLweBackendTizen::UpdateDisplayArea(uint32_t width, uint32_t height
   DestroyRenderingSurface();
   ResetImageQueue();
 #else
-  mNativeImage = Dali::NativeImage::New(0u, 0u, Dali::NativeImage::COLOR_DEPTH_DEFAULT);
+  mNativeImage = CreateNativeImage();
 #endif
   SetSize(width, height);
 }
@@ -664,6 +678,10 @@ bool WebEngineLweBackendTizen::InitRenderingSurface(uint32_t requestedWidth, uin
       DALI_LOG_ERROR("WebEngineLwe: failed to create native image queue\n");
       return false;
     }
+
+    // LWE renders pre-multiplied colors. A texture reads the declaration when it is created.
+    mImageQueue->SetAlphaPreMultiplied(true);
+
     mTbmQueue = Dali::AnyCast<tbm_surface_queue_h>(mImageQueue->GetNativeImageQueue());
     if(!mTbmQueue)
     {
