@@ -119,7 +119,7 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t           width,
   const uint32_t initialWidth  = std::max(width, SAFE_INITIAL_WEB_VIEW_WIDTH);
   const uint32_t initialHeight = std::max(height, SAFE_INITIAL_WEB_VIEW_HEIGHT);
 
-  if(!InitializeWebEngineLwe())
+  if(!AcquireRuntime())
   {
     return nullptr;
   }
@@ -246,6 +246,7 @@ void WebEngineLweBackendWin::Destroy()
     mReadyHeight        = 0u;
     mFrameUploadPending = false;
   }
+  ReleaseRuntime();
 }
 
 void WebEngineLweBackendWin::SetSize(uint32_t width, uint32_t height)

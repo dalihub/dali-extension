@@ -127,7 +127,7 @@ LWE::WebContainer* WebEngineLweBackendUbuntu::Create(uint32_t           width,
   const uint32_t initialWidth  = std::max(width, SAFE_INITIAL_WEB_VIEW_WIDTH);
   const uint32_t initialHeight = std::max(height, SAFE_INITIAL_WEB_VIEW_HEIGHT);
 
-  if(!InitializeWebEngineLwe())
+  if(!AcquireRuntime())
   {
     return nullptr;
   }
@@ -261,6 +261,7 @@ void WebEngineLweBackendUbuntu::Destroy()
   mNativeImage.Reset();
   mImageWidth  = 0u;
   mImageHeight = 0u;
+  ReleaseRuntime();
 }
 
 void WebEngineLweBackendUbuntu::SetSize(uint32_t width, uint32_t height)

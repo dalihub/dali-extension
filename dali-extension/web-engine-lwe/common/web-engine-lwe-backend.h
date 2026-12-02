@@ -36,6 +36,8 @@ namespace Plugin
 {
 bool InitializeWebEngineLweBackend(uint32_t argc, char** argv);
 bool InitializeWebEngineLwe();
+bool AcquireWebEngineLwe();
+void ReleaseWebEngineLwe();
 
 /**
  * Platform boundary for the LWE plugin.
@@ -88,6 +90,28 @@ public:
    * run there may execute it immediately.
    */
   virtual void DispatchToEventThread(Task task) = 0;
+
+protected:
+  bool AcquireRuntime()
+  {
+    if(!mUsesRuntime)
+    {
+      mUsesRuntime = AcquireWebEngineLwe();
+    }
+    return mUsesRuntime;
+  }
+
+  void ReleaseRuntime()
+  {
+    if(mUsesRuntime)
+    {
+      mUsesRuntime = false;
+      ReleaseWebEngineLwe();
+    }
+  }
+
+private:
+  bool mUsesRuntime{false};
 };
 
 /**
