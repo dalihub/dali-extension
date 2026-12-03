@@ -20,6 +20,7 @@
 #include <cassert>
 #include <future>
 #include <chrono>
+#include <limits>
 
 using namespace Dali::Plugin::AsyncRequests;
 
@@ -35,9 +36,9 @@ struct Native
     ops.ignore = [&] { ++calls; ++ignored; return true; };
     ops.status = [&](int32_t, const std::string&) { ++calls; return true; };
     ops.header = [&](const std::string&, const std::string&) { ++calls; return true; };
-    ops.response = [&](const std::string&, const uint8_t*, size_t) { ++calls; ++full; return true; };
-    ops.body = [&](const uint8_t*, size_t) { ++calls; ++full; return true; };
-    ops.chunk = [&](const uint8_t*, size_t n) { ++calls; ++chunks; return n != 0; };
+    ops.response = [&](const std::string&, const uint8_t*, uint32_t) { ++calls; ++full; return true; };
+    ops.body = [&](const uint8_t*, uint32_t) { ++calls; ++full; return true; };
+    ops.chunk = [&](const uint8_t*, uint32_t n) { ++calls; ++chunks; return n != 0; };
     return ops;
   }
 };
@@ -49,6 +50,35 @@ Metadata Info()
   info.method = "GET";
   info.headers.Insert("header", "value");
   return info;
+}
+
+void ResponseLengthBoundary()
+{
+  auto bridge = Bridge::New();
+  Native native;
+  Dali::WebEngineAsyncRequestPtr retained;
+  bridge->SetIntercepted([&](auto request) { retained = request; });
+  auto operations = native.Ops();
+  const auto maximum = std::numeric_limits<uint32_t>::max();
+  uint32_t received = 0;
+  operations.response = [&](const std::string&, const uint8_t*, uint32_t length) { received = length; return true; };
+  operations.body = [&](const uint8_t*, uint32_t length) { received = length; return true; };
+  operations.chunk = [&](const uint8_t*, uint32_t length) { received = length; return true; };
+  const uint8_t body = 0;
+  bridge->Intercept(&native, Info(), operations);
+  assert(retained->SetResponse("headers", &body, maximum));
+  assert(received == maximum);
+  bridge->Invalidate(&native);
+  bridge->Intercept(&native, Info(), operations);
+  received = 0;
+  assert(retained->SetResponseBody(&body, maximum));
+  assert(received == maximum);
+  bridge->Invalidate(&native);
+  bridge->Intercept(&native, Info(), operations);
+  received = 0;
+  assert(retained->WriteResponseChunk(&body, maximum));
+  assert(received == maximum);
+  bridge->Invalidate(&native);
 }
 
 void ResponseAndCancellation()
@@ -437,6 +467,7 @@ void NativeFailureLogging()
 
 int main()
 {
+  ResponseLengthBoundary();
   ResponseAndCancellation();
   StreamingAndAbandonment();
   InvalidationGate();

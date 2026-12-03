@@ -78,9 +78,9 @@ struct Operations
   std::function<bool()> ignore;
   std::function<bool(int32_t, const std::string&)> status;
   std::function<bool(const std::string&, const std::string&)> header;
-  std::function<bool(const std::string&, const uint8_t*, size_t)> response;
-  std::function<bool(const uint8_t*, size_t)> body;
-  std::function<bool(const uint8_t*, size_t)> chunk;
+  std::function<bool(const std::string&, const uint8_t*, uint32_t)> response;
+  std::function<bool(const uint8_t*, uint32_t)> body;
+  std::function<bool(const uint8_t*, uint32_t)> chunk;
 };
 
 struct State
@@ -216,11 +216,11 @@ public:
     }
     return true;
   }
-  bool SetResponse(const std::string& headers, const uint8_t* body, size_t length) override
+  bool SetResponse(const std::string& headers, const uint8_t* body, uint32_t length) override
   {
     return Submit(body, length, [&] { return mState->operations.response(headers, body, length); });
   }
-  bool SetResponseBody(const uint8_t* body, size_t length) override
+  bool SetResponseBody(const uint8_t* body, uint32_t length) override
   {
     return Submit(body, length, [&]
     {
@@ -232,9 +232,9 @@ public:
       return result;
     });
   }
-  bool WriteResponseChunk(const uint8_t* body, size_t length) override
+  bool WriteResponseChunk(const uint8_t* body, uint32_t length) override
   {
-    if((body == nullptr) != (length == 0) || length > std::numeric_limits<uint32_t>::max())
+    if((body == nullptr) != (length == 0))
     {
       return false;
     }
@@ -259,9 +259,9 @@ public:
 
 private:
   template<typename Function>
-  bool Submit(const uint8_t* body, size_t length, Function function)
+  bool Submit(const uint8_t* body, uint32_t length, Function function)
   {
-    if((!body && length != 0) || length > std::numeric_limits<uint32_t>::max())
+    if(!body && length != 0)
     {
       return false;
     }

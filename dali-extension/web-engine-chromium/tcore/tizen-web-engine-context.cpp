@@ -465,19 +465,19 @@ void TizenWebEngineContext::OnAsyncRequest(wv_context_h, wv_intercept_request_h 
   {
     return wv_intercept_request_response_header_add(request, name.c_str(), value.c_str());
   };
-  operations.response = [request](const std::string& responseHeaders, const uint8_t* body, size_t length)
+  operations.response = [request](const std::string& responseHeaders, const uint8_t* body, uint32_t length)
   {
     static const uint8_t empty = 0;
-    return wv_intercept_request_response_set(request, responseHeaders.c_str(), reinterpret_cast<const char*>(body ? body : &empty), static_cast<uint32_t>(length));
+    return wv_intercept_request_response_set(request, responseHeaders.c_str(), reinterpret_cast<const char*>(body ? body : &empty), length);
   };
-  operations.body = [request](const uint8_t* body, size_t length)
+  operations.body = [request](const uint8_t* body, uint32_t length)
   {
     static const uint8_t empty = 0;
-    return wv_intercept_request_response_body_set(request, reinterpret_cast<const char*>(body ? body : &empty), static_cast<uint32_t>(length));
+    return wv_intercept_request_response_body_set(request, reinterpret_cast<const char*>(body ? body : &empty), length);
   };
-  operations.chunk = [request](const uint8_t* body, size_t length)
+  operations.chunk = [request](const uint8_t* body, uint32_t length)
   {
-    return wv_intercept_request_response_write_chunk(request, reinterpret_cast<const char*>(body), static_cast<uint32_t>(length));
+    return wv_intercept_request_response_write_chunk(request, reinterpret_cast<const char*>(body), length);
   };
   bridge->Intercept(request, std::move(metadata), std::move(operations));
 }
