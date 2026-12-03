@@ -19,6 +19,7 @@
  */
 
 // EXTERNAL INCLUDES
+#include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
 #include "tizen-web-engine-manager.h"
 #include <Evas.h>
 
@@ -43,9 +44,11 @@ namespace Plugin
 /**
  * @brief A class implements Dali::WebEnginePlugin for tizen chromium.
  */
-class TizenWebEngineChromium : public Dali::WebEnginePlugin
+class TizenWebEngineChromium : public Dali::WebEnginePlugin, public Dali::Integration::WebEngineNativeHandleProvider
 {
 public:
+  Dali::Any GetNativeHandle() const override;
+
   bool CreateWithProfile(uint32_t width, uint32_t height, WebEngineManager::ProfilePtr profile);
   bool InitializeNativeImageRendering(uint32_t width, uint32_t height, const std::string& locale, const std::string& timezoneId) override;
   WebEngineDirectRenderingSessionPtr InitializeDirectRendering(uint32_t width, uint32_t height, const std::string& locale, const std::string& timezoneId) override;
