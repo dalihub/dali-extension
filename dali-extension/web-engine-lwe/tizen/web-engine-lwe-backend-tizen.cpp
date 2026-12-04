@@ -75,9 +75,9 @@ PFNEGLCLIENTWAITSYNCKHRPROC gEglClientWaitSyncKHR    = nullptr;
 // that registered for its release notification (the WebView's visual holds the
 // queue until it is replaced). The notification carries an id rather than the
 // backend, and an id found here is still registered.
-std::mutex                                                gReleaseNotifierMutex;
-std::unordered_map<uintptr_t, Dali::EventThreadCallback*> gReleaseNotifiers;
-uintptr_t                                                 gNextReleaseNotifierId = 1u;
+std::mutex                                                           gReleaseNotifierMutex;
+std::unordered_map<uintptr_t, Dali::Extension::EventThreadCallback*> gReleaseNotifiers;
+uintptr_t                                                            gNextReleaseNotifierId = 1u;
 
 void OnTbmSurfaceDequeuable(tbm_surface_queue_h, void* data)
 {
@@ -139,7 +139,7 @@ WebEngineLweBackendTizen::WebEngineLweBackendTizen()
   mOutputStride(0u),
   mOutputBuffer(nullptr),
   mTbmSurface(nullptr),
-  mUpdateBufferTrigger(Dali::MakeCallback(this, &WebEngineLweBackendTizen::LegacyUpdateBuffer)),
+  mUpdateBufferTrigger(Dali::Callback<void()>::New(this, &WebEngineLweBackendTizen::LegacyUpdateBuffer)),
   mWebContainer(nullptr),
 #else
 : mWebContainer(nullptr),
@@ -235,7 +235,7 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t           width,
 
   if(!mBufferReleasedTrigger)
   {
-    mBufferReleasedTrigger = std::make_unique<Dali::EventThreadCallback>(Dali::MakeCallback(this, &WebEngineLweBackendTizen::OnBufferReleased));
+    mBufferReleasedTrigger = std::make_unique<Dali::Extension::EventThreadCallback>(Dali::Callback<void()>::New(this, &WebEngineLweBackendTizen::OnBufferReleased));
     std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
     mReleaseNotifierId                    = gNextReleaseNotifierId++;
     gReleaseNotifiers[mReleaseNotifierId] = mBufferReleasedTrigger.get();

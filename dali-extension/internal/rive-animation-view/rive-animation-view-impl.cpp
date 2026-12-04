@@ -473,7 +473,7 @@ void RiveAnimationView::SetUrl(const std::string& url)
   }
 
   mRiveAnimationTask->UploadCompletedSignal().Connect(this, &RiveAnimationView::OnUploadCompleted);
-  mRiveAnimationTask->SetAnimationFinishedCallback(new EventThreadCallback(MakeCallback(this, &RiveAnimationView::OnAnimationFinished)));
+  mRiveAnimationTask->SetAnimationFinishedCallback(new Dali::Extension::EventThreadCallback(Dali::Callback<void()>::New(this, &RiveAnimationView::OnAnimationFinished)));
 
   auto& vectorAnimationManager = RiveAnimationManager::GetInstance();
   vectorAnimationManager.AddObserver(*this);

@@ -18,8 +18,8 @@
  */
 
 // EXTERNAL INCLUDES
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/threading/conditional-wait.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 #include <dali/public-api/common/intrusive-ptr.h>
 #include <dali/public-api/object/property-array.h>
 #include <chrono>
@@ -155,7 +155,7 @@ public:
    * @brief This callback is called after the animation is finished.
    * @param[in] callback The animation finished callback
    */
-  void SetAnimationFinishedCallback(EventThreadCallback* callback);
+  void SetAnimationFinishedCallback(Dali::Extension::EventThreadCallback* callback);
 
   /**
    * @brief Gets the default size of the file,.
@@ -355,29 +355,29 @@ private:
     PAUSED    ///< The animation is paused
   };
 
-  std::string                           mUrl;
-  RiveAnimationRendererPtr              mVectorRenderer;
-  AnimationData                         mAnimationData[2];
-  RiveAnimationThread&                  mRiveAnimationThread;
-  ConditionalWait                       mConditionalWait;
-  std::unique_ptr<EventThreadCallback>  mAnimationFinishedTrigger;
-  PlayState                             mPlayState;
-  TimePoint                             mNextFrameStartTime;
-  std::chrono::system_clock::time_point mEndTime;
-  int64_t                               mFrameDurationMicroSeconds;
-  float                                 mFrameRate;
-  uint32_t                              mCurrentFrame;
-  uint32_t                              mTotalFrame;
-  uint32_t                              mStartFrame;
-  uint32_t                              mEndFrame;
-  uint32_t                              mDroppedFrames;
-  uint32_t                              mWidth;
-  uint32_t                              mHeight;
-  uint32_t                              mAnimationDataIndex;
-  bool                                  mUpdateFrameNumber;
-  bool                                  mNeedAnimationFinishedTrigger;
-  bool                                  mAnimationDataUpdated;
-  bool                                  mDestroyTask;
+  std::string                                           mUrl;
+  RiveAnimationRendererPtr                              mVectorRenderer;
+  AnimationData                                         mAnimationData[2];
+  RiveAnimationThread&                                  mRiveAnimationThread;
+  ConditionalWait                                       mConditionalWait;
+  std::unique_ptr<Dali::Extension::EventThreadCallback> mAnimationFinishedTrigger;
+  PlayState                                             mPlayState;
+  TimePoint                                             mNextFrameStartTime;
+  std::chrono::system_clock::time_point                 mEndTime;
+  int64_t                                               mFrameDurationMicroSeconds;
+  float                                                 mFrameRate;
+  uint32_t                                              mCurrentFrame;
+  uint32_t                                              mTotalFrame;
+  uint32_t                                              mStartFrame;
+  uint32_t                                              mEndFrame;
+  uint32_t                                              mDroppedFrames;
+  uint32_t                                              mWidth;
+  uint32_t                                              mHeight;
+  uint32_t                                              mAnimationDataIndex;
+  bool                                                  mUpdateFrameNumber;
+  bool                                                  mNeedAnimationFinishedTrigger;
+  bool                                                  mAnimationDataUpdated;
+  bool                                                  mDestroyTask;
 };
 
 } // namespace Internal

@@ -20,8 +20,8 @@
 
 #include "../common/web-engine-lwe-backend.h"
 
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/adaptor-framework/native-image-queue.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -45,15 +45,15 @@ public:
   WebEngineLweBackendTizen();
   ~WebEngineLweBackendTizen() override;
 
-  LWE::WebContainer*   Create(uint32_t width, uint32_t height, const std::string& locale, const std::string& timezoneId) override;
-  LWE::WebContainer*   Create(uint32_t width, uint32_t height, uint32_t argc, char** argv) override;
-  void                 Destroy() override;
-  void                 SetSize(uint32_t width, uint32_t height) override;
-  void                 UpdateDisplayArea(uint32_t width, uint32_t height) override;
+  LWE::WebContainer*            Create(uint32_t width, uint32_t height, const std::string& locale, const std::string& timezoneId) override;
+  LWE::WebContainer*            Create(uint32_t width, uint32_t height, uint32_t argc, char** argv) override;
+  void                          Destroy() override;
+  void                          SetSize(uint32_t width, uint32_t height) override;
+  void                          UpdateDisplayArea(uint32_t width, uint32_t height) override;
   Dali::NativeImagePtr          GetNativeImage() override;
   Dali::NativeImageInterfacePtr GetNativeImageInterface() override;
-  void                 SetFrameRenderedCallback(FrameRenderedCallback callback) override;
-  void                 DispatchToEventThread(Task task) override;
+  void                          SetFrameRenderedCallback(FrameRenderedCallback callback) override;
+  void                          DispatchToEventThread(Task task) override;
 
 private:
 #ifndef OVER_TIZEN_VERSION_9
@@ -86,7 +86,7 @@ private:
   pthread_mutex_t mOutputBufferMutex;
   tbm_surface_h   mTbmSurface;
 
-  Dali::EventThreadCallback mUpdateBufferTrigger;
+  Dali::Extension::EventThreadCallback mUpdateBufferTrigger;
 #endif
 
   LWE::WebContainer*   mWebContainer;
@@ -101,11 +101,11 @@ private:
   // DALi owns the queue LWE renders into: it acquires the newest buffer when
   // it renders the WebView and releases the one it replaces only after that
   // frame, so LWE never renders over a buffer still on screen.
-  Dali::NativeImageQueuePtr                  mImageQueue;
-  tbm_surface_queue_h                        mTbmQueue;
-  uintptr_t                                  mReleaseNotifierId;
-  std::unique_ptr<Dali::EventThreadCallback> mBufferReleasedTrigger;
-  bool                                       mRenderingWaitsForBuffer;
+  Dali::NativeImageQueuePtr                             mImageQueue;
+  tbm_surface_queue_h                                   mTbmQueue;
+  uintptr_t                                             mReleaseNotifierId;
+  std::unique_ptr<Dali::Extension::EventThreadCallback> mBufferReleasedTrigger;
+  bool                                                  mRenderingWaitsForBuffer;
 
   std::function<void()> mLweRenderingFunction;
   std::atomic_bool      mLweRenderingRequested;

@@ -19,10 +19,10 @@
 #define DALI_EXTENSION_VIDEO_PLAYER_BASE_H
 
 // EXTERNAL INCLUDES
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/adaptor-framework/video-player-plugin.h>
 #include <dali/devel-api/adaptor-framework/video-sync-mode.h>
 #include <dali/devel-api/threading/mutex.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 #include <dali/public-api/adaptor-framework/native-image.h>
 #include <dali/public-api/object/any.h>
 #include <dali/public-api/object/weak-handle.h>
@@ -568,10 +568,10 @@ protected:
   Dali::NativeImagePtr                           mCurrentFrameBuffer;         ///< Current frame buffer for interpolation
   Dali::Mutex                                    mPacketMutex;                ///< Mutex for packet operations
 
-  std::queue<Command>                                 mCommandQueue;  ///< Queue for asynchronous command processing
-  Dali::Mutex                                         mCommandMutex;  ///< Mutex for command queue
-  std::unique_ptr<Dali::EventThreadCallback>          mEventCallback; ///< Callback for UI thread updates
-  Dali::VideoPlayerPlugin::VideoPlayerEventSignalType mEventSignal;   ///< Centralized event signal
+  std::queue<Command>                                   mCommandQueue;  ///< Queue for asynchronous command processing
+  Dali::Mutex                                           mCommandMutex;  ///< Mutex for command queue
+  std::unique_ptr<Dali::Extension::EventThreadCallback> mEventCallback; ///< Callback for UI thread updates
+  Dali::VideoPlayerPlugin::VideoPlayerEventSignalType   mEventSignal;   ///< Centralized event signal
 
   std::deque<void*> mPacketQueue; ///< Pending decoded packets
   std::deque<void*> mUsedPackets; ///< Recently displayed packets (prevent tearing)

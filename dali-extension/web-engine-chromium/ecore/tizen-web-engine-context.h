@@ -19,14 +19,14 @@
  */
 
 // EXTERNAL INCLUDES
-#include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
-#include <dali/devel-api/adaptor-framework/web-engine/web-engine-async-request.h>
-#include "../../web-engine-common/web-engine-async-request.h"
 #include <Eina.h>
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-async-request.h>
+#include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
+#include "../../web-engine-common/web-engine-async-request.h"
 
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-context.h>
 #include <dali/devel-api/threading/mutex.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 
 #include <memory>
 #include <queue>
@@ -68,7 +68,6 @@ public:
   bool SetRequestInterceptedCallback(InterceptedCallback callback) override;
   bool SetRequestCancelledCallback(CancelledCallback callback) override;
   void SetRequestOrigin(Dali::WebEnginePlugin* plugin, uint32_t id) override;
-
 
   /**
    * @brief Unregister some callbacks of Context.
@@ -289,9 +288,9 @@ private:
    * @param[in] request http request
    * @param[in] data data for callback
    */
-  bool EnsureAsyncRequests();
-  static void OnAsyncRequest(Ewk_Context*, Ewk_Intercept_Request*, void*);
-  static void OnAsyncInvalidation(Ewk_Context*, Ewk_Intercept_Request*, void*);
+  bool                                   EnsureAsyncRequests();
+  static void                            OnAsyncRequest(Ewk_Context*, Ewk_Intercept_Request*, void*);
+  static void                            OnAsyncInvalidation(Ewk_Context*, Ewk_Intercept_Request*, void*);
   std::shared_ptr<AsyncRequests::Bridge> mAsyncRequests;
 
   static void OnRequestIntercepted(Ewk_Context* context, Ewk_Intercept_Request* request, void* data);

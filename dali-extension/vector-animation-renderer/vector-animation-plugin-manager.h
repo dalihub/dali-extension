@@ -19,9 +19,9 @@
  */
 
 // EXTERNAL INCLUDES
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/common/vector-wrapper.h>
 #include <dali/devel-api/threading/mutex.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 #include <dali/integration-api/processor-interface.h>
 #include <memory>
 #include <unordered_map>
@@ -108,11 +108,11 @@ private:
   std::unordered_map<VectorAnimationEventHandler*, uint32_t> mTriggeredHandlers; ///< first : trigger handler, second : trigger order. Must be locked under mMutex.
   uint32_t                                                   mTriggerOrderId;    ///< Be used when we need to determine the order of trigger handler.
 
-  Dali::Mutex                          mMutex;
-  std::unique_ptr<EventThreadCallback> mEventTrigger;
-  bool                                 mProcessorRegistered : 1;
-  bool                                 mEventTriggered : 1;
-  bool                                 mEventHandlerRemovedDuringEventProcessing : 1;
+  Dali::Mutex                                           mMutex;
+  std::unique_ptr<Dali::Extension::EventThreadCallback> mEventTrigger;
+  bool                                                  mProcessorRegistered : 1;
+  bool                                                  mEventTriggered : 1;
+  bool                                                  mEventHandlerRemovedDuringEventProcessing : 1;
 };
 
 } // namespace Plugin

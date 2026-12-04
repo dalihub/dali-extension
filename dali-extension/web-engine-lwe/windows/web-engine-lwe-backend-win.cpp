@@ -125,8 +125,8 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t           width,
   }
 
   mAcceptTasks         = true;
-  mEventThreadCallback = std::make_shared<Dali::EventThreadCallback>(
-    Dali::MakeCallback(this, &WebEngineLweBackendWin::ProcessEventTasks));
+  mEventThreadCallback = std::make_shared<Dali::Extension::EventThreadCallback>(
+    Dali::Callback<void()>::New(this, &WebEngineLweBackendWin::ProcessEventTasks));
 
   mRenderer = std::make_unique<WebEngineLweAngleRenderer>();
   mRenderer->SetFrameCallback(
@@ -294,7 +294,7 @@ void WebEngineLweBackendWin::DispatchToEventThread(Task task)
     return;
   }
 
-  std::shared_ptr<Dali::EventThreadCallback> eventThreadCallback;
+  std::shared_ptr<Dali::Extension::EventThreadCallback> eventThreadCallback;
   {
     std::lock_guard<std::mutex> lock(mTaskMutex);
     if(!mAcceptTasks)
