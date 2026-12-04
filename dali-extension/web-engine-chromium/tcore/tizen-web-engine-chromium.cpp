@@ -49,7 +49,9 @@
 
 #include <wv_geolocation.h>
 #include <wv_main_internal.h>
+#include <wv_settings.h>
 #include <wv_settings_product.h>
+#include <wv_view_internal.h>
 #include <wv_view_product.h>
 
 #include <cstring>
@@ -256,6 +258,9 @@ void TizenWebEngineChromium::InitWebView()
   wv_view_add_cb(mWebView, "policy,newwindow,decide", &TizenWebEngineChromium::OnNewWindowPolicyDecided, this);
   wv_view_add_cb(mWebView, "create,window", &TizenWebEngineChromium::OnNewWindowCreated, this);
   wv_view_add_cb(mWebView, "request,certificate,confirm", &TizenWebEngineChromium::OnCertificateConfirmed, this);
+  wv_view_add_cb(mWebView, "close,window", &TizenWebEngineChromium::OnCloseRequested, this);
+  wv_view_add_cb(mWebView, "editorclient,ime,opened", &TizenWebEngineChromium::OnImeOpened, this);
+  wv_view_add_cb(mWebView, "editorclient,ime,closed", &TizenWebEngineChromium::OnImeClosed, this);
   wv_view_add_cb(mWebView, "ssl,certificate,changed", &TizenWebEngineChromium::OnSslCertificateChanged, this);
   wv_view_add_cb(mWebView, "contextmenu,show", &TizenWebEngineChromium::OnContextMenuShown, this);
   wv_view_add_cb(mWebView, "contextmenu,hide", &TizenWebEngineChromium::OnContextMenuHidden, this);
@@ -943,6 +948,31 @@ float TizenWebEngineChromium::GetScaleFactor() const
   return wv_view_scale_get(mWebView);
 }
 
+bool TizenWebEngineChromium::RequestPageVisibility(PageVisibilityState state)
+{
+  return wv_view_page_visibility_state_set(mWebView, static_cast<wv_page_visibility_state_e>(state), false);
+}
+
+void TizenWebEngineChromium::SetAtkUsageAllowed(bool allowed)
+{
+  wv_view_atk_deactivation_by_app(mWebView, allowed);
+}
+
+void TizenWebEngineChromium::SetSubtitleNotificationsEnabled(bool enabled)
+{
+  wv_settings_media_subtitle_notification_set(wv_view_settings_get(mWebView), enabled);
+}
+
+void TizenWebEngineChromium::SetSoftwareAudioDecodingEnabled(bool enabled)
+{
+  wv_view_sw_audio_decoding_set(mWebView, enabled);
+}
+
+void TizenWebEngineChromium::SetMousePointerSupportEnabled(bool enabled)
+{
+  wv_view_mouse_pointer_support_set(mWebView, enabled);
+}
+
 void TizenWebEngineChromium::ActivateAccessibility(bool activated)
 {
   wv_view_atk_deactivation_by_app(mWebView, activated);
@@ -1476,6 +1506,39 @@ void TizenWebEngineChromium::OnNewWindowCreated(wv_view_h, void* out_view, void*
   {
     DALI_LOG_ERROR("Failed to create a new window.\n");
   }
+}
+
+void TizenWebEngineChromium::SetCloseRequestedCallback(std::function<void()> callback)
+{
+  mCloseRequestedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::OnCloseRequested(wv_view_h, void*, void* data)
+{
+  auto* self = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallback(self->mCloseRequestedCallback);
+}
+
+void TizenWebEngineChromium::SetImeOpenedCallback(std::function<void()> callback)
+{
+  mImeOpenedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::OnImeOpened(wv_view_h, void*, void* data)
+{
+  auto* self = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallback(self->mImeOpenedCallback);
+}
+
+void TizenWebEngineChromium::SetImeClosedCallback(std::function<void()> callback)
+{
+  mImeClosedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::OnImeClosed(wv_view_h, void*, void* data)
+{
+  auto* self = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallback(self->mImeClosedCallback);
 }
 
 void TizenWebEngineChromium::OnCertificateConfirmed(wv_view_h, void* eventInfo, void* data)

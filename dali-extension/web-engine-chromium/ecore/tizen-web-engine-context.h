@@ -24,6 +24,7 @@
 #include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
 #include "../../web-engine-common/web-engine-async-request.h"
 
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-controls.h>
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-context.h>
 #include <dali/devel-api/threading/mutex.h>
 #include <dali/extension-api/adaptor-framework/event-thread-callback.h>
@@ -43,7 +44,7 @@ namespace Plugin
 /**
  * @brief A class TizenWebEngineContext for context of chromium.
  */
-class TizenWebEngineContext : public Dali::WebEngineContext, public Dali::WebEngineContextConfiguration, public Dali::WebEngineAsyncRequestContext, public Dali::Integration::WebEngineNativeHandleProvider
+class TizenWebEngineContext : public Dali::WebEngineContext, public Dali::WebEngineContextConfiguration, public Dali::WebEngineAsyncRequestContext, public Dali::WebEngineBrowserContext, public Dali::Integration::WebEngineNativeHandleProvider
 {
 public:
   Dali::Any GetNativeHandle() const override;
@@ -183,6 +184,9 @@ public:
    * @copydoc Dali::WebEngineContext::RegisterMimeOverriddenCallback()
    */
   void RegisterMimeOverriddenCallback(WebEngineMimeOverriddenCallback callback) override;
+
+  uint32_t StartInspectorServer(uint32_t port) override;
+  bool StopInspectorServer() override;
 
   /**
    * @copydoc Dali::WebEngineContext::RegisterRequestInterceptedCallback()
@@ -346,6 +350,7 @@ private:
   WebEngineFormPasswordAcquiredCallback   mWebFormPasswordAcquiredCallback;
   WebEngineDownloadStartedCallback        mWebDownloadStartedCallback;
   WebEngineMimeOverriddenCallback         mWebMimeOverriddenCallback;
+  bool                                    mMimeBridgeInstalled{false};
   WebEngineRequestInterceptedCallback     mWebRequestInterceptedCallback;
   Ewk_Context*                            mEwkContext;
 };
