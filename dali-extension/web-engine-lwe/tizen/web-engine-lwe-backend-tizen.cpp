@@ -458,9 +458,9 @@ void WebEngineLweBackendTizen::Destroy()
     {
       std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
       gReleaseNotifiers.erase(mReleaseNotifierId);
+      mReleaseNotifierId = 0u;
     }
     mBufferReleasedTrigger.reset();
-    mReleaseNotifierId = 0u;
   }
 
 #ifndef OVER_TIZEN_VERSION_9
@@ -686,7 +686,12 @@ bool WebEngineLweBackendTizen::InitRenderingSurface(uint32_t requestedWidth, uin
       DALI_LOG_ERROR("WebEngineLwe: native image queue has no TBM queue\n");
       return false;
     }
-    tbm_surface_queue_add_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(mReleaseNotifierId));
+    uintptr_t notifierId;
+    {
+      std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
+      notifierId = mReleaseNotifierId;
+    }
+    tbm_surface_queue_add_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(notifierId));
   }
   else if(static_cast<uint32_t>(tbm_surface_queue_get_width(mTbmQueue)) != width ||
           static_cast<uint32_t>(tbm_surface_queue_get_height(mTbmQueue)) != height)
@@ -738,7 +743,12 @@ void WebEngineLweBackendTizen::ResetImageQueue()
 {
   if(mTbmQueue)
   {
-    tbm_surface_queue_remove_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(mReleaseNotifierId));
+    uintptr_t notifierId;
+    {
+      std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
+      notifierId = mReleaseNotifierId;
+    }
+    tbm_surface_queue_remove_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(notifierId));
     mTbmQueue = nullptr;
   }
   mImageQueue.Reset();
