@@ -20,10 +20,13 @@
 #include "web-engine-lwe-cookie-manager.h"
 #include "web-engine-lwe.h"
 
-#include "../../web-engine-common/web-engine-arguments.h"
+#include <LWEWebView.h>
 #include <dali/devel-api/adaptor-framework/lifecycle-controller.h>
-#include <dali/public-api/signals/slot-delegate.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 #include <dali/integration-api/debug.h>
+#include <dali/public-api/signals/callback.h>
+#include <dali/public-api/signals/slot-delegate.h>
+#include "../../web-engine-common/web-engine-arguments.h"
 
 namespace DALI_NAMESPACE
 {
@@ -34,19 +37,44 @@ namespace
 class LweRuntime
 {
 public:
-  LweRuntime() : mDelegate(this)
+  LweRuntime()
+  : mDelegate(this)
   {
   }
-  WebEngineArguments arguments;
-  WebEngineLweContext context;
-  WebEngineLweCookieManager cookies;
-  bool available = false;
-  SlotDelegate<LweRuntime> mDelegate;
+  WebEngineArguments                                    arguments;
+  WebEngineLweContext                                   context;
+  WebEngineLweCookieManager                             cookies;
+  bool                                                  available   = false;
+  bool                                                  ownsEngine  = false;
+  bool                                                  terminating = false;
+  uint32_t                                              views       = 0u;
+  SlotDelegate<LweRuntime>                              mDelegate;
+  std::unique_ptr<Dali::Extension::EventThreadCallback> finalizeTrigger;
+
+  void FinalizeIfIdle()
+  {
+    if(views == 0u && available)
+    {
+      Finalize();
+    }
+  }
 
   void Terminate()
   {
-    available = false;
+    terminating = true;
     WebEngineLwe::DestroyAllViews();
+    finalizeTrigger.reset();
+    Finalize();
+  }
+
+  void Finalize()
+  {
+    available = false;
+    if(ownsEngine && LWE::LWE::IsInitialized())
+    {
+      LWE::LWE::Finalize();
+    }
+    ownsEngine = false;
   }
 };
 LweRuntime& Runtime()
@@ -77,15 +105,15 @@ void DestroyProfile(void*)
 }
 WebEngineContext* ProfileContext(void*)
 {
-  return Runtime().available ? &Runtime().context : nullptr;
+  return InitializeWebEngineLwe() ? &Runtime().context : nullptr;
 }
 WebEngineCookieManager* ProfileCookies(void*)
 {
-  return Runtime().available ? &Runtime().cookies : nullptr;
+  return InitializeWebEngineLwe() ? &Runtime().cookies : nullptr;
 }
 bool CreateView(WebEnginePlugin* plugin, void* profile, uint32_t width, uint32_t height)
 {
-  return profile == &Runtime() && Runtime().available && static_cast<WebEngineLwe*>(plugin)->CreateDefaultView(width, height);
+  return profile == &Runtime() && static_cast<WebEngineLwe*>(plugin)->CreateDefaultView(width, height);
 }
 WebEngineDirectRenderingSessionPtr CreateDirectRenderingView(WebEnginePlugin*, void*, uint32_t, uint32_t)
 {
@@ -93,24 +121,55 @@ WebEngineDirectRenderingSessionPtr CreateDirectRenderingView(WebEnginePlugin*, v
   return {};
 }
 const WebEngineProfileApi profileApi{1, sizeof(WebEngineProfileApi), StoreArguments, ReadArguments, InitializeWebEngineLwe,
-  DefaultProfile, CreateProfile, DestroyProfile, ProfileContext, ProfileCookies, CreateView, CreateDirectRenderingView};
-}
+                                     DefaultProfile, CreateProfile, DestroyProfile, ProfileContext, ProfileCookies, CreateView, CreateDirectRenderingView};
+} //namespace
 
 bool InitializeWebEngineLwe()
 {
   auto& runtime = Runtime();
-  if(runtime.arguments.started)
+  if(runtime.terminating)
   {
-    return runtime.available;
+    return false;
   }
-  runtime.arguments.started = true;
-  runtime.arguments.PrepareNative(false);
-  runtime.available = InitializeWebEngineLweBackend(runtime.arguments.Count(), runtime.arguments.Data());
   if(runtime.available)
   {
+    return true;
+  }
+  if(!runtime.arguments.started)
+  {
+    runtime.arguments.PrepareNative(false);
+    runtime.arguments.started = true;
+  }
+  const bool wasInitialized = LWE::LWE::IsInitialized();
+  runtime.available         = InitializeWebEngineLweBackend(runtime.arguments.Count(), runtime.arguments.Data());
+  runtime.ownsEngine        = runtime.available && !wasInitialized;
+  if(runtime.available && !runtime.finalizeTrigger)
+  {
+    runtime.finalizeTrigger = std::make_unique<Dali::Extension::EventThreadCallback>(Dali::Callback<void()>::New(&runtime, &LweRuntime::FinalizeIfIdle));
     Dali::LifecycleController::Get().TerminateSignal().Connect(runtime.mDelegate, &LweRuntime::Terminate);
   }
   return runtime.available;
+}
+
+bool AcquireWebEngineLwe()
+{
+  if(!InitializeWebEngineLwe())
+  {
+    return false;
+  }
+  ++Runtime().views;
+  return true;
+}
+
+void ReleaseWebEngineLwe()
+{
+  auto& runtime = Runtime();
+  if(--runtime.views == 0u && !runtime.terminating)
+  {
+    // The last view can be destroyed from a callback on the LWE stack.
+    // Unload only after returning to the DALi event loop.
+    runtime.finalizeTrigger->Trigger();
+  }
 }
 } // namespace Plugin
 } // namespace DALI_NAMESPACE
@@ -127,12 +186,12 @@ extern "C" DALI_EXPORT_API void DestroyWebEnginePlugin(Dali::WebEnginePlugin* pl
 
 extern "C" DALI_EXPORT_API Dali::WebEngineContext* GetWebEngineContext(bool incognito)
 {
-  return !incognito && Dali::Plugin::InitializeWebEngineLwe() ? Dali::Plugin::ProfileContext(nullptr) : nullptr;
+  return !incognito ? Dali::Plugin::ProfileContext(nullptr) : nullptr;
 }
 
 extern "C" DALI_EXPORT_API Dali::WebEngineCookieManager* GetWebEngineCookieManager(bool incognito)
 {
-  return !incognito && Dali::Plugin::InitializeWebEngineLwe() ? Dali::Plugin::ProfileCookies(nullptr) : nullptr;
+  return !incognito ? Dali::Plugin::ProfileCookies(nullptr) : nullptr;
 }
 
 extern "C" DALI_EXPORT_API const Dali::WebEngineProfileApi* GetWebEngineProfileApi(uint32_t version)

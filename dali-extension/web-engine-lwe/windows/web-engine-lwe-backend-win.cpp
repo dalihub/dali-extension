@@ -119,14 +119,14 @@ LWE::WebContainer* WebEngineLweBackendWin::Create(uint32_t           width,
   const uint32_t initialWidth  = std::max(width, SAFE_INITIAL_WEB_VIEW_WIDTH);
   const uint32_t initialHeight = std::max(height, SAFE_INITIAL_WEB_VIEW_HEIGHT);
 
-  if(!InitializeWebEngineLwe())
+  if(!AcquireRuntime())
   {
     return nullptr;
   }
 
   mAcceptTasks         = true;
-  mEventThreadCallback = std::make_shared<Dali::EventThreadCallback>(
-    Dali::MakeCallback(this, &WebEngineLweBackendWin::ProcessEventTasks));
+  mEventThreadCallback = std::make_shared<Dali::Extension::EventThreadCallback>(
+    Dali::Callback<void()>::New(this, &WebEngineLweBackendWin::ProcessEventTasks));
 
   mRenderer = std::make_unique<WebEngineLweAngleRenderer>();
   mRenderer->SetFrameCallback(
@@ -246,6 +246,7 @@ void WebEngineLweBackendWin::Destroy()
     mReadyHeight        = 0u;
     mFrameUploadPending = false;
   }
+  ReleaseRuntime();
 }
 
 void WebEngineLweBackendWin::SetSize(uint32_t width, uint32_t height)
@@ -293,7 +294,7 @@ void WebEngineLweBackendWin::DispatchToEventThread(Task task)
     return;
   }
 
-  std::shared_ptr<Dali::EventThreadCallback> eventThreadCallback;
+  std::shared_ptr<Dali::Extension::EventThreadCallback> eventThreadCallback;
   {
     std::lock_guard<std::mutex> lock(mTaskMutex);
     if(!mAcceptTasks)

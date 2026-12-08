@@ -19,9 +19,9 @@
  */
 
 // EXTERNAL INCLUDES
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/common/vector-wrapper.h>
 #include <dali/devel-api/threading/mutex.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 #include <dali/integration-api/processor-interface.h>
 #include <memory>
 
@@ -104,10 +104,10 @@ private:
   RiveAnimationRendererManager& operator=(const RiveAnimationRendererManager&) = delete;
 
 private:
-  std::vector<RiveAnimationRendererEventHandler*> mEventHandlers;
-  std::vector<RiveAnimationRendererEventHandler*> mTriggeredHandlers;
-  Dali::Mutex                                     mMutex;
-  std::unique_ptr<EventThreadCallback>            mEventTrigger;
+  std::vector<RiveAnimationRendererEventHandler*>       mEventHandlers;
+  std::vector<RiveAnimationRendererEventHandler*>       mTriggeredHandlers;
+  Dali::Mutex                                           mMutex;
+  std::unique_ptr<Dali::Extension::EventThreadCallback> mEventTrigger;
 };
 
 } // namespace Internal

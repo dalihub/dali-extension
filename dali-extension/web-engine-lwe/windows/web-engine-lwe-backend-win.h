@@ -20,7 +20,7 @@
 
 #include "../common/web-engine-lwe-backend.h"
 
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 
 #include <atomic>
 #include <deque>
@@ -75,8 +75,8 @@ private:
   std::deque<Task> mTasks;
   std::atomic_bool mAcceptTasks;
 
-  std::shared_ptr<Dali::EventThreadCallback> mEventThreadCallback;
-  FrameRenderedCallback                      mFrameRenderedCallback;
+  std::shared_ptr<Dali::Extension::EventThreadCallback> mEventThreadCallback;
+  FrameRenderedCallback                                 mFrameRenderedCallback;
 };
 
 } // namespace Plugin

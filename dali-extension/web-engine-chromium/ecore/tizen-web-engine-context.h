@@ -20,10 +20,13 @@
 
 // EXTERNAL INCLUDES
 #include <Eina.h>
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-async-request.h>
+#include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
+#include "../../web-engine-common/web-engine-async-request.h"
 
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-context.h>
 #include <dali/devel-api/threading/mutex.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
 
 #include <memory>
 #include <queue>
@@ -40,9 +43,11 @@ namespace Plugin
 /**
  * @brief A class TizenWebEngineContext for context of chromium.
  */
-class TizenWebEngineContext : public Dali::WebEngineContext, public Dali::WebEngineContextConfiguration
+class TizenWebEngineContext : public Dali::WebEngineContext, public Dali::WebEngineContextConfiguration, public Dali::WebEngineAsyncRequestContext, public Dali::Integration::WebEngineNativeHandleProvider
 {
 public:
+  Dali::Any GetNativeHandle() const override;
+
   bool SetCacheEnabled(bool enabled) override;
   bool SetCertificatePath(const std::string& path) override;
   bool RequestDeleteAllWebStorage() override;
@@ -59,6 +64,10 @@ public:
    * @brief Destructor.
    */
   ~TizenWebEngineContext();
+  void StopAsyncRequests();
+  bool SetRequestInterceptedCallback(InterceptedCallback callback) override;
+  bool SetRequestCancelledCallback(CancelledCallback callback) override;
+  void SetRequestOrigin(Dali::WebEnginePlugin* plugin, uint32_t id) override;
 
   /**
    * @brief Unregister some callbacks of Context.
@@ -279,6 +288,11 @@ private:
    * @param[in] request http request
    * @param[in] data data for callback
    */
+  bool                                   EnsureAsyncRequests();
+  static void                            OnAsyncRequest(Ewk_Context*, Ewk_Intercept_Request*, void*);
+  static void                            OnAsyncInvalidation(Ewk_Context*, Ewk_Intercept_Request*, void*);
+  std::shared_ptr<AsyncRequests::Bridge> mAsyncRequests;
+
   static void OnRequestIntercepted(Ewk_Context* context, Ewk_Intercept_Request* request, void* data);
 
   /**

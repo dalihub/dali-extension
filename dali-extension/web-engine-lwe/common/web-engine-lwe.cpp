@@ -313,10 +313,6 @@ WebEngineLwe::~WebEngineLwe()
 
 bool WebEngineLwe::CreateDefaultView(uint32_t width, uint32_t height)
 {
-  if(!InitializeWebEngineLwe())
-  {
-    return false;
-  }
   // The platform overload supplies its established locale/timezone defaults.
   Create(width, height, 0, nullptr);
   return mWebContainer != nullptr;

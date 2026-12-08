@@ -75,9 +75,9 @@ PFNEGLCLIENTWAITSYNCKHRPROC gEglClientWaitSyncKHR    = nullptr;
 // that registered for its release notification (the WebView's visual holds the
 // queue until it is replaced). The notification carries an id rather than the
 // backend, and an id found here is still registered.
-std::mutex                                                gReleaseNotifierMutex;
-std::unordered_map<uintptr_t, Dali::EventThreadCallback*> gReleaseNotifiers;
-uintptr_t                                                 gNextReleaseNotifierId = 1u;
+std::mutex                                                           gReleaseNotifierMutex;
+std::unordered_map<uintptr_t, Dali::Extension::EventThreadCallback*> gReleaseNotifiers;
+uintptr_t                                                            gNextReleaseNotifierId = 1u;
 
 void OnTbmSurfaceDequeuable(tbm_surface_queue_h, void* data)
 {
@@ -139,7 +139,7 @@ WebEngineLweBackendTizen::WebEngineLweBackendTizen()
   mOutputStride(0u),
   mOutputBuffer(nullptr),
   mTbmSurface(nullptr),
-  mUpdateBufferTrigger(Dali::MakeCallback(this, &WebEngineLweBackendTizen::LegacyUpdateBuffer)),
+  mUpdateBufferTrigger(Dali::Callback<void()>::New(this, &WebEngineLweBackendTizen::LegacyUpdateBuffer)),
   mWebContainer(nullptr),
 #else
 : mWebContainer(nullptr),
@@ -214,10 +214,6 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t width, uint32_t hei
 {
   (void)argc;
   (void)argv;
-  if(!InitializeWebEngineLwe())
-  {
-    return nullptr;
-  }
   return Create(width, height, GetLanguage(), GetTimezone());
 }
 
@@ -226,6 +222,11 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t           width,
                                                     const std::string& locale,
                                                     const std::string& timezoneId)
 {
+  if(!AcquireRuntime())
+  {
+    return nullptr;
+  }
+
   mDestroying              = false;
   mLweRenderingRequested   = false;
   mInIdleState             = false;
@@ -234,7 +235,7 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t           width,
 
   if(!mBufferReleasedTrigger)
   {
-    mBufferReleasedTrigger = std::make_unique<Dali::EventThreadCallback>(Dali::MakeCallback(this, &WebEngineLweBackendTizen::OnBufferReleased));
+    mBufferReleasedTrigger = std::make_unique<Dali::Extension::EventThreadCallback>(Dali::Callback<void()>::New(this, &WebEngineLweBackendTizen::OnBufferReleased));
     std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
     mReleaseNotifierId                    = gNextReleaseNotifierId++;
     gReleaseNotifiers[mReleaseNotifierId] = mBufferReleasedTrigger.get();
@@ -250,11 +251,6 @@ LWE::WebContainer* WebEngineLweBackendTizen::Create(uint32_t           width,
   if(!InitRenderingContext())
   {
     Destroy();
-    return nullptr;
-  }
-
-  if(!InitializeWebEngineLwe())
-  {
     return nullptr;
   }
 
@@ -462,9 +458,9 @@ void WebEngineLweBackendTizen::Destroy()
     {
       std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
       gReleaseNotifiers.erase(mReleaseNotifierId);
+      mReleaseNotifierId = 0u;
     }
     mBufferReleasedTrigger.reset();
-    mReleaseNotifierId = 0u;
   }
 
 #ifndef OVER_TIZEN_VERSION_9
@@ -487,6 +483,7 @@ void WebEngineLweBackendTizen::Destroy()
   mRenderingWaitsForBuffer = false;
 
   mDestroying = false;
+  ReleaseRuntime();
 }
 
 void WebEngineLweBackendTizen::SetSize(uint32_t width, uint32_t height)
@@ -689,7 +686,12 @@ bool WebEngineLweBackendTizen::InitRenderingSurface(uint32_t requestedWidth, uin
       DALI_LOG_ERROR("WebEngineLwe: native image queue has no TBM queue\n");
       return false;
     }
-    tbm_surface_queue_add_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(mReleaseNotifierId));
+    uintptr_t notifierId;
+    {
+      std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
+      notifierId = mReleaseNotifierId;
+    }
+    tbm_surface_queue_add_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(notifierId));
   }
   else if(static_cast<uint32_t>(tbm_surface_queue_get_width(mTbmQueue)) != width ||
           static_cast<uint32_t>(tbm_surface_queue_get_height(mTbmQueue)) != height)
@@ -741,7 +743,12 @@ void WebEngineLweBackendTizen::ResetImageQueue()
 {
   if(mTbmQueue)
   {
-    tbm_surface_queue_remove_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(mReleaseNotifierId));
+    uintptr_t notifierId;
+    {
+      std::lock_guard<std::mutex> lock(gReleaseNotifierMutex);
+      notifierId = mReleaseNotifierId;
+    }
+    tbm_surface_queue_remove_dequeuable_cb(mTbmQueue, OnTbmSurfaceDequeuable, reinterpret_cast<void*>(notifierId));
     mTbmQueue = nullptr;
   }
   mImageQueue.Reset();
