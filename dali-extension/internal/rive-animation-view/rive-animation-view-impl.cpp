@@ -42,6 +42,7 @@ namespace Internal
 {
 namespace
 {
+
 Geometry CreateQuadGeometry()
 {
   const float halfWidth  = 0.5f;
