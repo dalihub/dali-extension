@@ -260,12 +260,12 @@ void RiveAnimationTask::SetNodePosition(const std::string& nodeName, Vector2 pos
   mVectorRenderer->SetNodePosition(nodeName, position);
 }
 
-void RiveAnimationTask::SetAnimationFinishedCallback(EventThreadCallback* callback)
+void RiveAnimationTask::SetAnimationFinishedCallback(Dali::Extension::EventThreadCallback* callback)
 {
   ConditionalWait::ScopedLock lock(mConditionalWait);
   if(callback)
   {
-    mAnimationFinishedTrigger = std::unique_ptr<EventThreadCallback>(callback);
+    mAnimationFinishedTrigger = std::unique_ptr<Dali::Extension::EventThreadCallback>(callback);
   }
 }
 

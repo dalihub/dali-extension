@@ -73,7 +73,7 @@ void RiveAnimationRendererManager::AddEventHandler(RiveAnimationRendererEventHan
 
       if(!mEventTrigger)
       {
-        mEventTrigger = std::unique_ptr<EventThreadCallback>(new EventThreadCallback(MakeCallback(this, &RiveAnimationRendererManager::OnEventTriggered)));
+        mEventTrigger = std::unique_ptr<Dali::Extension::EventThreadCallback>(new Dali::Extension::EventThreadCallback(Dali::Callback<void()>::New(this, &RiveAnimationRendererManager::OnEventTriggered)));
       }
     }
   }

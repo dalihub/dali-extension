@@ -20,13 +20,13 @@
 #include "web-engine-lwe-cookie-manager.h"
 #include "web-engine-lwe.h"
 
-#include "../../web-engine-common/web-engine-arguments.h"
 #include <LWEWebView.h>
-#include <dali/devel-api/adaptor-framework/event-thread-callback.h>
 #include <dali/devel-api/adaptor-framework/lifecycle-controller.h>
+#include <dali/extension-api/adaptor-framework/event-thread-callback.h>
+#include <dali/integration-api/debug.h>
 #include <dali/public-api/signals/callback.h>
 #include <dali/public-api/signals/slot-delegate.h>
-#include <dali/integration-api/debug.h>
+#include "../../web-engine-common/web-engine-arguments.h"
 
 namespace DALI_NAMESPACE
 {
@@ -37,18 +37,19 @@ namespace
 class LweRuntime
 {
 public:
-  LweRuntime() : mDelegate(this)
+  LweRuntime()
+  : mDelegate(this)
   {
   }
-  WebEngineArguments arguments;
-  WebEngineLweContext context;
-  WebEngineLweCookieManager cookies;
-  bool available = false;
-  bool ownsEngine = false;
-  bool terminating = false;
-  uint32_t views = 0u;
-  SlotDelegate<LweRuntime> mDelegate;
-  std::unique_ptr<EventThreadCallback> finalizeTrigger;
+  WebEngineArguments                                    arguments;
+  WebEngineLweContext                                   context;
+  WebEngineLweCookieManager                             cookies;
+  bool                                                  available   = false;
+  bool                                                  ownsEngine  = false;
+  bool                                                  terminating = false;
+  uint32_t                                              views       = 0u;
+  SlotDelegate<LweRuntime>                              mDelegate;
+  std::unique_ptr<Dali::Extension::EventThreadCallback> finalizeTrigger;
 
   void FinalizeIfIdle()
   {
@@ -120,8 +121,8 @@ WebEngineDirectRenderingSessionPtr CreateDirectRenderingView(WebEnginePlugin*, v
   return {};
 }
 const WebEngineProfileApi profileApi{1, sizeof(WebEngineProfileApi), StoreArguments, ReadArguments, InitializeWebEngineLwe,
-  DefaultProfile, CreateProfile, DestroyProfile, ProfileContext, ProfileCookies, CreateView, CreateDirectRenderingView};
-}
+                                     DefaultProfile, CreateProfile, DestroyProfile, ProfileContext, ProfileCookies, CreateView, CreateDirectRenderingView};
+} //namespace
 
 bool InitializeWebEngineLwe()
 {
@@ -140,11 +141,11 @@ bool InitializeWebEngineLwe()
     runtime.arguments.started = true;
   }
   const bool wasInitialized = LWE::LWE::IsInitialized();
-  runtime.available = InitializeWebEngineLweBackend(runtime.arguments.Count(), runtime.arguments.Data());
-  runtime.ownsEngine = runtime.available && !wasInitialized;
+  runtime.available         = InitializeWebEngineLweBackend(runtime.arguments.Count(), runtime.arguments.Data());
+  runtime.ownsEngine        = runtime.available && !wasInitialized;
   if(runtime.available && !runtime.finalizeTrigger)
   {
-    runtime.finalizeTrigger = std::make_unique<EventThreadCallback>(MakeCallback(&runtime, &LweRuntime::FinalizeIfIdle));
+    runtime.finalizeTrigger = std::make_unique<Dali::Extension::EventThreadCallback>(Dali::Callback<void()>::New(&runtime, &LweRuntime::FinalizeIfIdle));
     Dali::LifecycleController::Get().TerminateSignal().Connect(runtime.mDelegate, &LweRuntime::Terminate);
   }
   return runtime.available;

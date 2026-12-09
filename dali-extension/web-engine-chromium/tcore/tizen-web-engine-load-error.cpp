@@ -58,5 +58,10 @@ Dali::WebEngineLoadError::ErrorType TizenWebEngineLoadError::GetType() const
   return static_cast<Dali::WebEngineLoadError::ErrorType>(wv_error_type_get(wvError));
 }
 
+bool TizenWebEngineLoadError::IsCancellation() const
+{
+  return wv_error_cancellation_get(wvError);
+}
+
 } // namespace Plugin
 } //namespace DALI_NAMESPACE

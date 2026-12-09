@@ -385,8 +385,8 @@ void VideoPlayerBase::InitializeUiUpdateCallback()
 {
   if(!mEventCallback)
   {
-    mEventCallback = std::unique_ptr<Dali::EventThreadCallback>(
-      new Dali::EventThreadCallback(MakeCallback(this, &VideoPlayerBase::DoUpdateUi)));
+    mEventCallback = std::unique_ptr<Dali::Extension::EventThreadCallback>(
+      new Dali::Extension::EventThreadCallback(Dali::Callback<void()>::New(this, &VideoPlayerBase::DoUpdateUi)));
   }
 }
 

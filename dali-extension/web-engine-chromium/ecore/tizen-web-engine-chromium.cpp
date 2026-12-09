@@ -139,6 +139,15 @@ NativeImagePtr CreateNativeImage()
 
 } // Anonymous namespace
 
+Dali::Any TizenWebEngineChromium::GetNativeHandle() const
+{
+  if(!WebEngineManager::IsAvailable() || !mWebView)
+  {
+    return {};
+  }
+  return Dali::Any(mWebView);
+}
+
 TizenWebEngineChromium::TizenWebEngineChromium()
 : mDaliImageSrc(CreateNativeImage()),
   mWebView(nullptr),

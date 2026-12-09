@@ -80,7 +80,7 @@ void VectorAnimationPluginManager::AddEventHandler(VectorAnimationEventHandler& 
 
       if(!mEventTrigger)
       {
-        mEventTrigger = std::unique_ptr<EventThreadCallback>(new EventThreadCallback(MakeCallback(this, &VectorAnimationPluginManager::OnEventTriggered)));
+        mEventTrigger = std::unique_ptr<Dali::Extension::EventThreadCallback>(new Dali::Extension::EventThreadCallback(Dali::Callback<void()>::New(this, &VectorAnimationPluginManager::OnEventTriggered)));
         DALI_LOG_DEBUG_INFO("VectorAnimationPluginManager Trigger Id(%d)\n", mEventTrigger->GetId());
       }
     }
