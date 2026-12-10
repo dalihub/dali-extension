@@ -37,7 +37,7 @@
 
 Name:       dali3-extension
 Summary:    The DALi Tizen Extensions
-Version:    3.0.3
+Version:    3.0.4
 Release:    1
 Group:      System/Libraries
 License:    Apache-2.0 and FSFAP
