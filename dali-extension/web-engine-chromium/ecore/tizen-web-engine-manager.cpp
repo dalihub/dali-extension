@@ -17,6 +17,8 @@
 
 #include "../../web-engine-common/web-engine-async-request.h"
 #include "tizen-web-engine-manager.h"
+
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-controls.h>
 #include "tizen-web-engine-context.h"
 #include "tizen-web-engine-cookie-manager.h"
 #include "tizen-web-engine-chromium.h"
@@ -28,6 +30,7 @@
 #include <ewk_main.h>
 #include <ewk_main_internal.h>
 #include <ewk_context_internal.h>
+#include <ewk_context_product.h>
 
 namespace DALI_NAMESPACE
 {
@@ -329,6 +332,22 @@ const WebEngineProfileApi profileApi{1, sizeof(WebEngineProfileApi), StoreArgume
 extern "C" DALI_EXPORT_API const Dali::WebEngineProfileApi* GetWebEngineProfileApi(uint32_t version)
 {
   return version == 1 ? &Dali::Plugin::profileApi : nullptr;
+}
+
+extern "C" DALI_EXPORT_API const Dali::WebEngineBrowserRuntimeApi* GetWebEngineBrowserRuntimeApi(uint32_t version)
+{
+  static const Dali::WebEngineBrowserRuntimeApi api{
+    []() { return static_cast<bool>(ewk_check_chromium_ready()); },
+    [](uint32_t timeoutMs) { return static_cast<bool>(ewk_wait_chromium_ready(timeoutMs)); },
+    [](bool enabled)
+    {
+      if(Dali::Plugin::WebEngineManager::IsAvailable())
+      {
+        ewk_context_websdi_set(enabled);
+      }
+    }
+  };
+  return version == 1 ? &api : nullptr;
 }
 
 extern "C" DALI_EXPORT_API Dali::WebEngineContext* GetWebEngineContext(bool incognito)

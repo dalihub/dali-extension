@@ -18,6 +18,7 @@
 #include "tizen-web-engine-file-chooser-request.h"
 
 #include <glib.h>
+#include <cstdlib>
 namespace DALI_NAMESPACE
 {
 namespace Plugin
@@ -56,7 +57,7 @@ std::vector<std::string> TizenWebEngineFileChooserRequest::AcceptedMimetypes() c
         mimetypes.push_back(mimetype);
       }
     }
-    g_list_free(list);
+    g_list_free_full(list, free);
   }
   return mimetypes;
 }
@@ -76,8 +77,7 @@ bool TizenWebEngineFileChooserRequest::ChooseFiles(std::vector<std::string> file
   GList* list = nullptr;
   for(std::vector<std::string>::const_iterator it = files.begin(); it != files.end(); ++it)
   {
-    // Duplicated: WV does not document whether it copies the paths or keeps
-    // the pointers.
+    // WV leaves the list and its items to the caller, to be freed after the call.
     list = g_list_append(list, g_strdup(it->c_str()));
   }
   bool isChoosed = wv_file_chooser_request_files_choose(wvFileChooserRequest, list);

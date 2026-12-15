@@ -190,15 +190,28 @@ void TizenWebEngineContext::RegisterDownloadStartedCallback(Dali::WebEngineConte
 
 void TizenWebEngineContext::RegisterMimeOverriddenCallback(Dali::WebEngineContext::WebEngineMimeOverriddenCallback callback)
 {
-  mWebMimeOverriddenCallback = callback;
-  if(mWebMimeOverriddenCallback)
+  if(!WebEngineManager::IsAvailable() || !mEwkContext)
+  {
+    return;
+  }
+  // Keep the native bridge while the context is alive. The native callback
+  // holder can still be on the engine stack during an application callback.
+  if(callback && !mMimeBridgeInstalled)
   {
     ewk_context_mime_override_callback_set(mEwkContext, &TizenWebEngineContext::OnMimeOverridden, this);
+    mMimeBridgeInstalled = true;
   }
-  else
-  {
-    ewk_context_mime_override_callback_set(mEwkContext, nullptr, nullptr);
-  }
+  mWebMimeOverriddenCallback = std::move(callback);
+}
+
+uint32_t TizenWebEngineContext::StartInspectorServer(uint32_t port)
+{
+  return ewk_context_inspector_server_start(mEwkContext, port);
+}
+
+bool TizenWebEngineContext::StopInspectorServer()
+{
+  return ewk_context_inspector_server_stop(mEwkContext);
 }
 
 void TizenWebEngineContext::RegisterRequestInterceptedCallback(Dali::WebEngineContext::WebEngineRequestInterceptedCallback callback)
@@ -524,15 +537,16 @@ void TizenWebEngineContext::OnDownloadStarted(const char* downloadUrl, void* use
 
 Eina_Bool TizenWebEngineContext::OnMimeOverridden(const char* url, const char* defaultMime, char** newMime, void* userData)
 {
-  TizenWebEngineContext* pThis = static_cast<TizenWebEngineContext*>(userData);
-  std::string            newOverridingMime;
-  bool                   result = pThis->mWebMimeOverriddenCallback(url, defaultMime, newOverridingMime);
-  if(result)
+  auto* self = static_cast<TizenWebEngineContext*>(userData);
+  auto callback = self->mWebMimeOverriddenCallback;
+  std::string overridingMime;
+  if(!newMime || !callback || !callback(url ? url : "", defaultMime ? defaultMime : "", overridingMime) || overridingMime.empty())
   {
-    // this memory would be freed by chromium-efl if mime-overridden-callback returns true.
-    *newMime = strdup(newOverridingMime.c_str());
+    return false;
   }
-  return result;
+  // The engine owns the replacement string when this callback succeeds.
+  *newMime = strdup(overridingMime.c_str());
+  return *newMime != nullptr;
 }
 
 } // namespace Plugin

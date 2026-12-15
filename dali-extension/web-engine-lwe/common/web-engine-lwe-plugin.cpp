@@ -184,14 +184,16 @@ extern "C" DALI_EXPORT_API void DestroyWebEnginePlugin(Dali::WebEnginePlugin* pl
   delete plugin;
 }
 
-extern "C" DALI_EXPORT_API Dali::WebEngineContext* GetWebEngineContext(bool incognito)
+// LWE has a single context. The legacy entry points have always returned it
+// for incognito queries too, and DALi Toolkit (NUI) callers rely on that.
+extern "C" DALI_EXPORT_API Dali::WebEngineContext* GetWebEngineContext(bool /*incognito*/)
 {
-  return !incognito ? Dali::Plugin::ProfileContext(nullptr) : nullptr;
+  return Dali::Plugin::ProfileContext(nullptr);
 }
 
-extern "C" DALI_EXPORT_API Dali::WebEngineCookieManager* GetWebEngineCookieManager(bool incognito)
+extern "C" DALI_EXPORT_API Dali::WebEngineCookieManager* GetWebEngineCookieManager(bool /*incognito*/)
 {
-  return !incognito ? Dali::Plugin::ProfileCookies(nullptr) : nullptr;
+  return Dali::Plugin::ProfileCookies(nullptr);
 }
 
 extern "C" DALI_EXPORT_API const Dali::WebEngineProfileApi* GetWebEngineProfileApi(uint32_t version)

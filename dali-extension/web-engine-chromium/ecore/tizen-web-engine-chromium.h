@@ -23,6 +23,7 @@
 #include "tizen-web-engine-manager.h"
 #include <Evas.h>
 
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-controls.h>
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-plugin.h>
 #include <dali/public-api/events/hover-event.h>
 #include <dali/public-api/images/native-image-interface.h>
@@ -44,7 +45,7 @@ namespace Plugin
 /**
  * @brief A class implements Dali::WebEnginePlugin for tizen chromium.
  */
-class TizenWebEngineChromium : public Dali::WebEnginePlugin, public Dali::Integration::WebEngineNativeHandleProvider
+class TizenWebEngineChromium : public Dali::WebEnginePlugin, public Dali::WebEngineBrowserView, public Dali::Integration::WebEngineNativeHandleProvider
 {
 public:
   Dali::Any GetNativeHandle() const override;
@@ -424,6 +425,15 @@ public:
    */
   void ActivateAccessibility(bool activated) override;
 
+  bool RequestPageVisibility(PageVisibilityState state) override;
+  void SetAtkUsageAllowed(bool allowed) override;
+  void SetCloseRequestedCallback(std::function<void()> callback) override;
+  void SetImeOpenedCallback(std::function<void()> callback) override;
+  void SetImeClosedCallback(std::function<void()> callback) override;
+  void SetSubtitleNotificationsEnabled(bool enabled) override;
+  void SetSoftwareAudioDecodingEnabled(bool enabled) override;
+  void SetMousePointerSupportEnabled(bool enabled) override;
+
   /**
    * @copydoc Dali::WebEnginePlugin::GetAccessibilityAddress()
    */
@@ -709,6 +719,9 @@ private:
   static void      OnNavigationPolicyDecided(void* data, Evas_Object*, void* policy);
   static void      OnNewWindowPolicyDecided(void* data, Evas_Object*, void* policy);
   static void      OnNewWindowCreated(void* data, Evas_Object*, void* out_view);
+  static void OnCloseRequested(void* data, Evas_Object* view, void* eventInfo);
+  static void OnImeOpened(void* data, Evas_Object* view, void* eventInfo);
+  static void OnImeClosed(void* data, Evas_Object* view, void* eventInfo);
   static void      OnCertificateConfirmed(void* data, Evas_Object*, void* eventInfo);
   static void      OnSslCertificateChanged(void* data, Evas_Object*, void* eventInfo);
   static void      OnContextMenuShown(void* data, Evas_Object*, void* eventInfo);
@@ -778,6 +791,9 @@ private:
   WebEngineNewWindowCreatedCallback           mNewWindowCreatedCallback;
   WebEngineFrameRenderedCallback              mFrameRenderedCallback;
   WebEngineCertificateCallback                mCertificateConfirmedCallback;
+  std::function<void()> mCloseRequestedCallback;
+  std::function<void()> mImeOpenedCallback;
+  std::function<void()> mImeClosedCallback;
   WebEngineCertificateCallback                mSslCertificateChangedCallback;
   WebEngineHttpAuthHandlerCallback            mHttpAuthHandlerCallback;
   WebEngineContextMenuShownCallback           mContextMenuShownCallback;
