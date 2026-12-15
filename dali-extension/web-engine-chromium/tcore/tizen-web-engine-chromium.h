@@ -21,6 +21,7 @@
 // EXTERNAL INCLUDES
 #include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
 #include "tizen-web-engine-manager.h"
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-controls.h>
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-plugin.h>
 #include <dali/public-api/events/hover-event.h>
 #include <dali/public-api/images/native-image-interface.h>
@@ -45,7 +46,7 @@ namespace Plugin
 /**
  * @brief A class implements Dali::WebEnginePlugin for tizen chromium.
  */
-class TizenWebEngineChromium : public Dali::WebEnginePlugin, public Dali::Integration::WebEngineNativeHandleProvider
+class TizenWebEngineChromium : public Dali::WebEnginePlugin, public Dali::WebEngineBrowserView, public Dali::Integration::WebEngineNativeHandleProvider
 {
 public:
   Dali::Any GetNativeHandle() const override;
@@ -425,6 +426,15 @@ public:
    */
   void ActivateAccessibility(bool activated) override;
 
+  bool RequestPageVisibility(PageVisibilityState state) override;
+  void SetAtkUsageAllowed(bool allowed) override;
+  void SetCloseRequestedCallback(std::function<void()> callback) override;
+  void SetImeOpenedCallback(std::function<void()> callback) override;
+  void SetImeClosedCallback(std::function<void()> callback) override;
+  void SetSubtitleNotificationsEnabled(bool enabled) override;
+  void SetSoftwareAudioDecodingEnabled(bool enabled) override;
+  void SetMousePointerSupportEnabled(bool enabled) override;
+
   /**
    * @copydoc Dali::WebEnginePlugin::GetAccessibilityAddress()
    */
@@ -710,6 +720,9 @@ private:
   static void OnNavigationPolicyDecided(wv_view_h view, void* policy, void* data);
   static void OnNewWindowPolicyDecided(wv_view_h view, void* policy, void* data);
   static void OnNewWindowCreated(wv_view_h view, void* out_view, void* data);
+  static void OnCloseRequested(wv_view_h view, void* eventInfo, void* data);
+  static void OnImeOpened(wv_view_h view, void* eventInfo, void* data);
+  static void OnImeClosed(wv_view_h view, void* eventInfo, void* data);
   static void OnCertificateConfirmed(wv_view_h view, void* eventInfo, void* data);
   static void OnSslCertificateChanged(wv_view_h view, void* eventInfo, void* data);
   static void OnContextMenuShown(wv_view_h view, void* eventInfo, void* data);
@@ -791,6 +804,9 @@ private:
   WebEngineNewWindowCreatedCallback           mNewWindowCreatedCallback;
   WebEngineFrameRenderedCallback              mFrameRenderedCallback;
   WebEngineCertificateCallback                mCertificateConfirmedCallback;
+  std::function<void()> mCloseRequestedCallback;
+  std::function<void()> mImeOpenedCallback;
+  std::function<void()> mImeClosedCallback;
   WebEngineCertificateCallback                mSslCertificateChangedCallback;
   WebEngineHttpAuthHandlerCallback            mHttpAuthHandlerCallback;
   WebEngineContextMenuShownCallback           mContextMenuShownCallback;

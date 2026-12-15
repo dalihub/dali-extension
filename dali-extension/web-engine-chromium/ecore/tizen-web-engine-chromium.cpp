@@ -45,7 +45,9 @@
 #include <dali/public-api/images/pixel-data.h>
 
 #include <ewk_main_internal.h>
+#include <ewk_settings.h>
 #include <ewk_settings_product.h>
+#include <ewk_view_internal.h>
 #include <ewk_view_product.h>
 
 using namespace Dali;
@@ -251,6 +253,9 @@ void TizenWebEngineChromium::InitWebView()
   evas_object_smart_callback_add(mWebView, "policy,newwindow,decide", &TizenWebEngineChromium::OnNewWindowPolicyDecided, this);
   evas_object_smart_callback_add(mWebView, "create,window", &TizenWebEngineChromium::OnNewWindowCreated, this);
   evas_object_smart_callback_add(mWebView, "request,certificate,confirm", &TizenWebEngineChromium::OnCertificateConfirmed, this);
+  evas_object_smart_callback_add(mWebView, "close,window", &TizenWebEngineChromium::OnCloseRequested, this);
+  evas_object_smart_callback_add(mWebView, "editorclient,ime,opened", &TizenWebEngineChromium::OnImeOpened, this);
+  evas_object_smart_callback_add(mWebView, "editorclient,ime,closed", &TizenWebEngineChromium::OnImeClosed, this);
   evas_object_smart_callback_add(mWebView, "ssl,certificate,changed", &TizenWebEngineChromium::OnSslCertificateChanged, this);
   evas_object_smart_callback_add(mWebView, "contextmenu,show", &TizenWebEngineChromium::OnContextMenuShown, this);
   evas_object_smart_callback_add(mWebView, "contextmenu,hide", &TizenWebEngineChromium::OnContextMenuHidden, this);
@@ -895,6 +900,31 @@ float TizenWebEngineChromium::GetScaleFactor() const
   return ewk_view_scale_get(mWebView);
 }
 
+bool TizenWebEngineChromium::RequestPageVisibility(PageVisibilityState state)
+{
+  return ewk_view_page_visibility_state_set(mWebView, static_cast<Ewk_Page_Visibility_State>(state), false);
+}
+
+void TizenWebEngineChromium::SetAtkUsageAllowed(bool allowed)
+{
+  ewk_view_atk_deactivation_by_app(mWebView, allowed);
+}
+
+void TizenWebEngineChromium::SetSubtitleNotificationsEnabled(bool enabled)
+{
+  ewk_settings_media_subtitle_notification_set(ewk_view_settings_get(mWebView), enabled);
+}
+
+void TizenWebEngineChromium::SetSoftwareAudioDecodingEnabled(bool enabled)
+{
+  ewk_view_sw_audio_decoding_set(mWebView, enabled);
+}
+
+void TizenWebEngineChromium::SetMousePointerSupportEnabled(bool enabled)
+{
+  ewk_view_mouse_pointer_support_set(mWebView, enabled);
+}
+
 void TizenWebEngineChromium::ActivateAccessibility(bool activated)
 {
   ewk_view_atk_deactivation_by_app(mWebView, activated);
@@ -1420,6 +1450,39 @@ void TizenWebEngineChromium::OnNewWindowCreated(void* data, Evas_Object*, void* 
   {
     DALI_LOG_ERROR("Failed to create a new window.\n");
   }
+}
+
+void TizenWebEngineChromium::SetCloseRequestedCallback(std::function<void()> callback)
+{
+  mCloseRequestedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::OnCloseRequested(void* data, Evas_Object*, void*)
+{
+  auto* self = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallback(self->mCloseRequestedCallback);
+}
+
+void TizenWebEngineChromium::SetImeOpenedCallback(std::function<void()> callback)
+{
+  mImeOpenedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::OnImeOpened(void* data, Evas_Object*, void*)
+{
+  auto* self = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallback(self->mImeOpenedCallback);
+}
+
+void TizenWebEngineChromium::SetImeClosedCallback(std::function<void()> callback)
+{
+  mImeClosedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::OnImeClosed(void* data, Evas_Object*, void*)
+{
+  auto* self = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallback(self->mImeClosedCallback);
 }
 
 void TizenWebEngineChromium::OnCertificateConfirmed(void* data, Evas_Object*, void* eventInfo)

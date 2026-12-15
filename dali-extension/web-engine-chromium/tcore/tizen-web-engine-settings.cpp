@@ -214,7 +214,7 @@ void TizenWebEngineSettings::EnableImePanel(bool enabled)
 
 void TizenWebEngineSettings::AllowScriptsOpenWindows(bool allowed)
 {
-  wv_settings_scripts_window_open_set(wvSettings, allowed);
+  wv_settings_scripts_can_open_windows_set(wvSettings, allowed);
 }
 
 bool TizenWebEngineSettings::AreImagesLoadedAutomatically() const
