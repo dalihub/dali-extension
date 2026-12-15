@@ -314,17 +314,32 @@ bool TizenWebEngineChromium::IsIncognito() const
 
 void TizenWebEngineChromium::LoadUrl(const std::string& path)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_url_set(mWebView, path.c_str());
 }
 
 std::string TizenWebEngineChromium::GetTitle() const
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   const char* title = wv_view_title_get(mWebView);
   return title ? std::string(title) : std::string();
 }
 
 Dali::PixelData TizenWebEngineChromium::GetFavicon() const
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   return ConvertImageBuffer(wv_view_favicon_get(mWebView), true);
 }
 
@@ -336,17 +351,33 @@ NativeImagePtr TizenWebEngineChromium::GetNativeImage()
 void TizenWebEngineChromium::ChangeOrientation(int orientation)
 {
   DALI_LOG_RELEASE_INFO("#ChangeOrientation : %d\n", orientation);
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_orientation_send(mWebView, orientation);
 }
 
 std::string TizenWebEngineChromium::GetUrl() const
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   const char* url = wv_view_url_get(mWebView);
   return url ? std::string(url) : std::string();
 }
 
 void TizenWebEngineChromium::LoadHtmlString(const std::string& html)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_html_string_load(mWebView, html.c_str(), 0, 0);
 }
 
@@ -354,6 +385,12 @@ bool TizenWebEngineChromium::LoadHtmlStringOverrideCurrentEntry(const std::strin
 {
   char* cBasicUri       = basicUri.length() ? (char*)basicUri.c_str() : nullptr;
   char* cUnreachableUrl = unreachableUrl.length() ? (char*)unreachableUrl.c_str() : nullptr;
+
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_html_string_override_current_entry_load(mWebView, html.c_str(), cBasicUri, cUnreachableUrl);
 }
 
@@ -362,82 +399,164 @@ bool TizenWebEngineChromium::LoadContents(const int8_t* contents, uint32_t conte
   char* cMimeType = mimeType.length() ? (char*)mimeType.c_str() : nullptr;
   char* cEncoding = encoding.length() ? (char*)encoding.c_str() : nullptr;
   char* cBaseUri  = baseUri.length() ? (char*)baseUri.c_str() : nullptr;
+
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_contents_set(mWebView, (const char*)contents, contentSize, cMimeType, cEncoding, cBaseUri);
 }
 
 void TizenWebEngineChromium::Reload()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_reload(mWebView);
 }
 
 bool TizenWebEngineChromium::ReloadWithoutCache()
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_reload_bypass_cache(mWebView);
 }
 
 void TizenWebEngineChromium::StopLoading()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_stop(mWebView);
 }
 
 void TizenWebEngineChromium::Suspend()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_suspend(mWebView);
 }
 
 void TizenWebEngineChromium::Resume()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_resume(mWebView);
 }
 
 void TizenWebEngineChromium::SuspendNetworkLoading()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_suspend_network_loading(mWebView);
 }
 
 void TizenWebEngineChromium::ResumeNetworkLoading()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_resume_network_loading(mWebView);
 }
 
 bool TizenWebEngineChromium::AddCustomHeader(const std::string& name, const std::string& value)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_custom_header_add(mWebView, name.c_str(), value.c_str());
 }
 
 bool TizenWebEngineChromium::RemoveCustomHeader(const std::string& name)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_custom_header_remove(mWebView, name.c_str());
 }
 
 uint32_t TizenWebEngineChromium::StartInspectorServer(uint32_t port)
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   return wv_view_inspector_server_start(mWebView, port);
 }
 
 bool TizenWebEngineChromium::StopInspectorServer()
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_inspector_server_stop(mWebView);
 }
 
 void TizenWebEngineChromium::ScrollBy(int32_t deltaX, int32_t deltaY)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_scroll_by(mWebView, deltaX, deltaY);
 }
 
 bool TizenWebEngineChromium::ScrollEdgeBy(int32_t deltaX, int32_t deltaY)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_edge_scroll_by(mWebView, deltaX, deltaY);
 }
 
 void TizenWebEngineChromium::SetScrollPosition(int32_t x, int32_t y)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_scroll_set(mWebView, x, y);
 }
 
 Dali::Vector2 TizenWebEngineChromium::GetScrollPosition() const
 {
   int x = 0, y = 0;
+
+  if(!mWebView)
+  {
+    return {};
+  }
+
   wv_view_scroll_pos_get(mWebView, &x, &y);
   return Dali::Vector2(x, y);
 }
@@ -445,6 +564,12 @@ Dali::Vector2 TizenWebEngineChromium::GetScrollPosition() const
 Dali::Vector2 TizenWebEngineChromium::GetScrollSize() const
 {
   int width = 0, height = 0;
+
+  if(!mWebView)
+  {
+    return {};
+  }
+
   wv_view_scroll_size_get(mWebView, &width, &height);
   return Dali::Vector2(width, height);
 }
@@ -452,32 +577,63 @@ Dali::Vector2 TizenWebEngineChromium::GetScrollSize() const
 Dali::Vector2 TizenWebEngineChromium::GetContentSize() const
 {
   int width = 0, height = 0;
+
+  if(!mWebView)
+  {
+    return {};
+  }
+
   wv_view_contents_size_get(mWebView, &width, &height);
   return Dali::Vector2(width, height);
 }
 
 bool TizenWebEngineChromium::CanGoForward()
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_forward_possible(mWebView);
 }
 
 void TizenWebEngineChromium::GoForward()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_forward(mWebView);
 }
 
 bool TizenWebEngineChromium::CanGoBack()
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_back_possible(mWebView);
 }
 
 void TizenWebEngineChromium::GoBack()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_back(mWebView);
 }
 
 void TizenWebEngineChromium::EvaluateJavaScript(const std::string& script, JavaScriptMessageHandlerCallback resultHandler)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   if(!resultHandler)
   {
     // Nothing waits for the result: do not register a result callback at all.
@@ -508,18 +664,36 @@ void TizenWebEngineChromium::AddJavaScriptMessageHandler(const std::string& expo
 {
   mJavaScriptInjectedCallbacks.erase(exposedObjectName);
   mJavaScriptInjectedCallbacks.insert(std::pair<std::string, JavaScriptMessageHandlerCallback>(exposedObjectName, handler));
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_javascript_message_handler_add(mWebView, &TizenWebEngineChromium::OnJavaScriptInjected, exposedObjectName.c_str());
 }
 
 void TizenWebEngineChromium::AddJavaScriptEntireMessageHandler(const std::string& exposedObjectName, JavaScriptEntireMessageHandlerCallback handler)
 {
   mJavaScriptEntireMessageReceivedCallback = handler;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_javascript_message_handler_add(mWebView, &TizenWebEngineChromium::OnJavaScriptEntireMessageReceived, exposedObjectName.c_str());
 }
 
 void TizenWebEngineChromium::RegisterJavaScriptAlertCallback(JavaScriptAlertCallback callback)
 {
   mJavaScriptAlertCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   if(mJavaScriptAlertCallback)
   {
     wv_view_javascript_alert_callback_set(mWebView, &TizenWebEngineChromium::OnJavaScriptAlert, this);
@@ -532,12 +706,23 @@ void TizenWebEngineChromium::RegisterJavaScriptAlertCallback(JavaScriptAlertCall
 
 void TizenWebEngineChromium::JavaScriptAlertReply()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_javascript_alert_reply(mWebView);
 }
 
 void TizenWebEngineChromium::RegisterJavaScriptConfirmCallback(JavaScriptConfirmCallback callback)
 {
   mJavaScriptConfirmCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   if(mJavaScriptConfirmCallback)
   {
     wv_view_javascript_confirm_callback_set(mWebView, &TizenWebEngineChromium::OnJavaScriptConfirm, this);
@@ -550,12 +735,23 @@ void TizenWebEngineChromium::RegisterJavaScriptConfirmCallback(JavaScriptConfirm
 
 void TizenWebEngineChromium::JavaScriptConfirmReply(bool confirmed)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_javascript_confirm_reply(mWebView, confirmed);
 }
 
 void TizenWebEngineChromium::RegisterJavaScriptPromptCallback(JavaScriptPromptCallback callback)
 {
   mJavaScriptPromptCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   if(mJavaScriptPromptCallback)
   {
     wv_view_javascript_prompt_callback_set(mWebView, &TizenWebEngineChromium::OnJavaScriptPrompt, this);
@@ -568,11 +764,21 @@ void TizenWebEngineChromium::RegisterJavaScriptPromptCallback(JavaScriptPromptCa
 
 void TizenWebEngineChromium::JavaScriptPromptReply(const std::string& result)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_javascript_prompt_reply(mWebView, result.c_str());
 }
 
 void TizenWebEngineChromium::ClearHistory()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_back_forward_list_clear(mWebView);
 }
 
@@ -585,12 +791,22 @@ void TizenWebEngineChromium::ClearAllTilesResources()
 
 std::string TizenWebEngineChromium::GetUserAgent() const
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   const char* agent = wv_view_user_agent_get(mWebView);
   return agent ? std::string(agent) : std::string();
 }
 
 void TizenWebEngineChromium::SetUserAgent(const std::string& userAgent)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_user_agent_set(mWebView, userAgent.c_str());
 }
 
@@ -608,6 +824,11 @@ Dali::WebEngineBackForwardList& TizenWebEngineChromium::GetBackForwardList() con
 
 std::unique_ptr<Dali::WebEngineHitTest> TizenWebEngineChromium::CreateHitTest(int32_t x, int32_t y, Dali::WebEngineHitTest::HitTestMode mode)
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   wv_hit_test_h hitTest = wv_view_hit_test_new(mWebView, x, y, (int)mode);
   // The handle is created for this caller, so the wrapper owns it and frees it.
   return hitTest ? std::unique_ptr<Dali::WebEngineHitTest>(new TizenWebEngineHitTest(hitTest, true)) : nullptr;
@@ -616,6 +837,12 @@ std::unique_ptr<Dali::WebEngineHitTest> TizenWebEngineChromium::CreateHitTest(in
 bool TizenWebEngineChromium::CreateHitTestAsynchronously(int32_t x, int32_t y, Dali::WebEngineHitTest::HitTestMode mode, WebEngineHitTestCreatedCallback callback)
 {
   mHitTestCreatedCallback = callback;
+
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_hit_test_request(mWebView, x, y, static_cast<wv_hit_test_mode_e>(mode), &TizenWebEngineChromium::OnHitTestCreated, this);
 }
 
@@ -623,11 +850,22 @@ void TizenWebEngineChromium::SetSize(uint32_t width, uint32_t height)
 {
   mWidth  = width;
   mHeight = height;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_resize(mWebView, mWidth, mHeight);
 }
 
 void TizenWebEngineChromium::SetDocumentBackgroundColor(Dali::Vector4 color)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_bg_color_set(mWebView, color.r * 255, color.g * 255, color.b * 255, color.a * 255);
 }
 
@@ -647,11 +885,21 @@ void TizenWebEngineChromium::SetTileCoverAreaMultiplier(float multiplier)
 
 void TizenWebEngineChromium::EnableCursorByClient(bool enabled)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_set_cursor_by_client(mWebView, enabled);
 }
 
 std::string TizenWebEngineChromium::GetSelectedText() const
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   const char* text = wv_view_text_selection_text_get(mWebView);
   return text ? std::string(text) : std::string();
 }
@@ -696,6 +944,11 @@ bool TizenWebEngineChromium::FeedMouseEvent(const TouchEvent& touch)
     }
   }
 
+  if(!mWebView)
+  {
+    return false;
+  }
+
   switch(touch.GetState(0))
   {
     case PointState::DOWN:
@@ -730,6 +983,12 @@ bool TizenWebEngineChromium::FeedTouchEvent(const TouchEvent& touch)
   wv_touch_point_state_e state = WV_TOUCH_POINT_STATE_DOWN;
 
   bool fed = false;
+
+  if(!mWebView)
+  {
+    return false;
+  }
+
   for(std::size_t i = 0; i < touch.GetPointCount(); i++)
   {
     switch(touch.GetState(i))
@@ -831,12 +1090,22 @@ bool TizenWebEngineChromium::SendKeyEvent(const Dali::KeyEvent& keyEvent)
   wvKeyEvent.modifiers   = ToWvModifiers(keyEvent.GetKeyModifier());
   wvKeyEvent.device_name = keyEvent.GetDeviceName().CStr();
 
+  if(!mWebView)
+  {
+    return false;
+  }
+
   wv_view_send_key_event(mWebView, &wvKeyEvent, keyEvent.GetState() == Dali::KeyEvent::DOWN ? 1 : 0);
   return false;
 }
 
 bool TizenWebEngineChromium::SendHoverEvent(const Dali::HoverEvent& event)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   switch(event.GetState(0))
   {
     case PointState::MOTION:
@@ -858,22 +1127,43 @@ bool TizenWebEngineChromium::SendWheelEvent(const Dali::WheelEvent& wheel)
   bool  direction = wheel.GetDirection() ? false : true;
   int   step      = wheel.GetDelta();
   const Dali::Vector2 position = ToViewPosition(wheel.GetPoint());
+
+  if(!mWebView)
+  {
+    return false;
+  }
+
   wv_view_feed_mouse_wheel(mWebView, direction, step, position.x, position.y);
   return false;
 }
 
 void TizenWebEngineChromium::ExitFullscreen()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_fullscreen_exit(mWebView);
 }
 
 void TizenWebEngineChromium::SetFocus(bool focused)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_focus_set(mWebView, focused);
 }
 
 bool TizenWebEngineChromium::SetImePositionAndAlignment(Dali::Vector2 position, int alignment)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_ime_position_align_set(mWebView, position.x, position.y, (wv_ime_position_align_e)alignment);
 }
 
@@ -905,76 +1195,151 @@ void TizenWebEngineChromium::SetCursorThemeName(const std::string themeName)
 
 void TizenWebEngineChromium::EnableMouseEvents(bool enabled)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_mouse_events_enabled_set(mWebView, enabled);
 }
 
 void TizenWebEngineChromium::EnableKeyEvents(bool enabled)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_key_events_enabled_set(mWebView, enabled);
 }
 
 void TizenWebEngineChromium::SetPageZoomFactor(float zoomFactor)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_page_zoom_set(mWebView, zoomFactor);
 }
 
 float TizenWebEngineChromium::GetPageZoomFactor() const
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   return wv_view_page_zoom_get(mWebView);
 }
 
 void TizenWebEngineChromium::SetTextZoomFactor(float zoomFactor)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_text_zoom_set(mWebView, zoomFactor);
 }
 
 float TizenWebEngineChromium::GetTextZoomFactor() const
 {
+  if(!mWebView)
+  {
+    return {};
+  }
+
   return wv_view_text_zoom_get(mWebView);
 }
 
 float TizenWebEngineChromium::GetLoadProgressPercentage() const
 {
+  if(!mWebView)
+  {
+    return -1.0f;
+  }
+
   return wv_view_load_progress_get(mWebView);
 }
 
 void TizenWebEngineChromium::SetScaleFactor(float scaleFactor, Dali::Vector2 point)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_scale_set(mWebView, scaleFactor, point.x, point.y);
 }
 
 float TizenWebEngineChromium::GetScaleFactor() const
 {
+  if(!mWebView)
+  {
+    return -1.0f;
+  }
+
   return wv_view_scale_get(mWebView);
 }
 
 bool TizenWebEngineChromium::RequestPageVisibility(PageVisibilityState state)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_page_visibility_state_set(mWebView, static_cast<wv_page_visibility_state_e>(state), false);
 }
 
 void TizenWebEngineChromium::SetAtkUsageAllowed(bool allowed)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_atk_deactivation_by_app(mWebView, allowed);
 }
 
 void TizenWebEngineChromium::SetSubtitleNotificationsEnabled(bool enabled)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_settings_media_subtitle_notification_set(wv_view_settings_get(mWebView), enabled);
 }
 
 void TizenWebEngineChromium::SetSoftwareAudioDecodingEnabled(bool enabled)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_sw_audio_decoding_set(mWebView, enabled);
 }
 
 void TizenWebEngineChromium::SetMousePointerSupportEnabled(bool enabled)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_mouse_pointer_support_set(mWebView, enabled);
 }
 
 void TizenWebEngineChromium::ActivateAccessibility(bool activated)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_atk_deactivation_by_app(mWebView, activated);
 }
 
@@ -984,12 +1349,24 @@ void TizenWebEngineChromium::FeedMouseWheel(bool yDirection, int step, int x, in
   // EWK backend, where the engine translates it by the view geometry. Convert it here so
   // that a wheel step fed at a point lands where a touch or a mouse event at that point does.
   const Dali::Vector2 position = ToViewPosition(Dali::Vector2(static_cast<float>(x), static_cast<float>(y)));
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_feed_mouse_wheel(mWebView, (bool)yDirection, step, static_cast<int>(position.x), static_cast<int>(position.y));
 }
 
 void TizenWebEngineChromium::SetVideoHole(bool enabled, bool isWaylandWindow)
 {
   tizen_core_wl_window_h win = AnyCast<tizen_core_wl_window_h>(Adaptor::Get().GetNativeWindowHandle());
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_set_support_video_hole(mWebView, win, enabled, isWaylandWindow ? true : false);
 }
 
@@ -999,6 +1376,11 @@ Devel::Accessibility::Address TizenWebEngineChromium::GetAccessibilityAddress()
   static const char rootPath[]  = "root";
 
   std::string_view plugId;
+
+  if(!mWebView)
+  {
+    return {};
+  }
 
   if(auto* data = static_cast<const char*>(wv_view_get_data(mWebView, plugIdKey)))
   {
@@ -1018,22 +1400,43 @@ Devel::Accessibility::Address TizenWebEngineChromium::GetAccessibilityAddress()
 
 bool TizenWebEngineChromium::SetVisibility(bool visible)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_visibility_set(mWebView, visible);
 }
 
 bool TizenWebEngineChromium::HighlightText(const std::string& text, Dali::WebEnginePlugin::FindOption options, uint32_t maxMatchCount)
 {
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_text_find(mWebView, text.c_str(), (wv_find_options_e)options, maxMatchCount);
 }
 
 void TizenWebEngineChromium::AddDynamicCertificatePath(const std::string& host, const std::string& certPath)
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_add_dynamic_certificate_path(mWebView, host.c_str(), certPath.c_str());
 }
 
 Dali::PixelData TizenWebEngineChromium::GetScreenshot(Dali::BoundsInteger viewArea, float scaleFactor)
 {
   wv_rectangle_s rect = {viewArea.x, viewArea.y, static_cast<int>(viewArea.width), static_cast<int>(viewArea.height)};
+
+  if(!mWebView)
+  {
+    return {};
+  }
+
   return ConvertImageBuffer(wv_view_screenshot_contents_get(mWebView, rect, scaleFactor), true);
 }
 
@@ -1041,23 +1444,46 @@ bool TizenWebEngineChromium::GetScreenshotAsynchronously(Dali::BoundsInteger vie
 {
   mScreenshotCapturedCallback = callback;
   wv_rectangle_s rect         = {viewArea.x, viewArea.y, static_cast<int>(viewArea.width), static_cast<int>(viewArea.height)};
+
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_screenshot_contents_get_async(mWebView, rect, scaleFactor, &TizenWebEngineChromium::OnScreenshotCaptured, this);
 }
 
 bool TizenWebEngineChromium::CheckVideoPlayingAsynchronously(VideoPlayingCallback callback)
 {
   mVideoPlayingCallback = callback;
+
+  if(!mWebView)
+  {
+    return false;
+  }
+
   return wv_view_is_video_playing(mWebView, &TizenWebEngineChromium::OnVideoPlaying, this);
 }
 
 void TizenWebEngineChromium::GetPlainTextAsynchronously(PlainTextReceivedCallback callback)
 {
   mPlainTextReceivedCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_plain_text_get(mWebView, &TizenWebEngineChromium::OnPlainTextReceived, this);
 }
 
 void TizenWebEngineChromium::WebAuthenticationCancel()
 {
+  if(!mWebView)
+  {
+    return;
+  }
+
 #ifdef OVER_TIZEN_VERSION_11
   wv_view_webauthn_cancel(mWebView);
 #endif
@@ -1071,12 +1497,24 @@ void TizenWebEngineChromium::RemoveJavaScriptMessageHandler(const std::string& e
 void TizenWebEngineChromium::RegisterGeolocationPermissionCallback(GeolocationPermissionCallback callback)
 {
   mGeolocationPermissionCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_geolocation_permission_callback_set(mWebView, &TizenWebEngineChromium::OnGeolocationPermission, this);
 }
 
 void TizenWebEngineChromium::RegisterUserMediaPermissionRequestCallback(WebEngineUserMediaPermissionRequestCallback callback)
 {
   mUserMediaPermissionRequestCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_user_media_permission_callback_set(mWebView, &TizenWebEngineChromium::OnUserMediaPermissonRequest, this);
 }
 
@@ -1090,12 +1528,24 @@ void TizenWebEngineChromium::UpdateDisplayArea(Dali::BoundsInteger displayArea)
   SetSize(displayArea.width, displayArea.height);
   // Kept for ToViewPosition(): input events arrive in screen coordinates.
   mViewOrigin = Dali::Vector2(static_cast<float>(displayArea.x), static_cast<float>(displayArea.y));
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_geometry_set(mWebView, displayArea.x, displayArea.y, displayArea.width, displayArea.height);
 }
 
 void TizenWebEngineChromium::EnableVideoHole(bool enabled)
 {
   tizen_core_wl_window_h win = AnyCast<tizen_core_wl_window_h>(Adaptor::Get().GetNativeWindowHandle());
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_set_support_video_hole(mWebView, win, enabled, false);
 }
 
@@ -1182,6 +1632,12 @@ void TizenWebEngineChromium::RegisterSslCertificateChangedCallback(WebEngineCert
 void TizenWebEngineChromium::RegisterHttpAuthHandlerCallback(WebEngineHttpAuthHandlerCallback callback)
 {
   mHttpAuthHandlerCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   if(mHttpAuthHandlerCallback)
   {
     wv_view_authentication_callback_set(mWebView, &TizenWebEngineChromium::OnAuthenticationChallenged, this);
@@ -1245,6 +1701,12 @@ void TizenWebEngineChromium::RegisterDeviceConnectionChangedCallback(WebEngineDe
 void TizenWebEngineChromium::RegisterDeviceListGetCallback(WebEngineDeviceListGetCallback callback)
 {
   mDeviceListGetCallback = callback;
+
+  if(!mWebView)
+  {
+    return;
+  }
+
   wv_view_media_device_list_get(mWebView, TizenWebEngineChromium::OnDeviceListGet, this);
 }
 
