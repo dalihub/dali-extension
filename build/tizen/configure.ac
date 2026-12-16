@@ -46,12 +46,6 @@ AC_ARG_ENABLE([debug],
               [enable_debug=$enableval],
               [enable_debug=no])
 
-AC_ARG_ENABLE([video-player-plugin],
-              [AS_HELP_STRING([--disable-video-player-plugin],
-                              [Skip building the video player plugin])],
-              [],
-              [enable_video_player_plugin=yes])
-
 AC_ARG_ENABLE([web-engine-plugin],
               [AC_HELP_STRING([--enable-web-engine-plugin],
                               [Turns on web engine plugin build])],
@@ -79,9 +73,7 @@ AM_CONDITIONAL([USE_RIVE_ANIMATION_VIEW],
 TIZEN_WAYLAND_BACKEND_INIT
 
 AC_CONFIG_SUBDIRS(key)
-if test "x$enable_video_player_plugin" = "xyes"; then
-  AC_CONFIG_SUBDIRS(video-player)
-fi
+AC_CONFIG_SUBDIRS(video-player)
 
 if test "x$enable_imageloader_extension" = "xyes"; then
 AC_CONFIG_SUBDIRS(image-loader)

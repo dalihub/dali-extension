@@ -81,12 +81,6 @@ Source0:    %{name}-%{version}.tar.gz
 %global tizen_wayland_backend TCORE
 %endif
 
-%global enable_video_player_plugin 1
-# Tizen 10.1 TCORE lacks the MMPlayer overlay and ESPlayer APIs used by this plugin.
-%if 0%{?tizen_version_major} == 10 && 0%{?tizen_version_minor} == 1 && "%{tizen_wayland_backend}" == "TCORE"
-%global enable_video_player_plugin 0
-%endif
-
 %if %{undefined NO_WEB_FRAMEWORK}
 %define enable_web_engine_plugin 1
 %endif
@@ -160,7 +154,6 @@ Plugin to support extension keys for Dali
 # Dali VideoPlayer Plugin
 ##############################
 
-%if %{enable_video_player_plugin}
 %package video-player-plugin
 Summary:    Plugin to play a video file for Dali
 Group:      System/Libraries
@@ -180,7 +173,6 @@ BuildRequires: pkgconfig(wayland-egl)
 
 %description video-player-plugin
 VideoPlayer plugin to play a video file for Dali
-%endif
 
 ##############################
 # Dali MediaFrameSource Plugin
@@ -351,7 +343,6 @@ Provides:   libdali2-key-extension.so.0%{elf_suffix}
 %description -n dali2-extension-key-extension
 libdali2-key-extension.so as a link to the dali3 plugin.
 
-%if %{enable_video_player_plugin}
 %package -n dali2-extension-video-player-plugin
 Summary:    DALi 2.x name for the video player plugin
 Group:      System/Libraries
@@ -360,7 +351,6 @@ Provides:   libdali2-video-player-plugin.so.0%{elf_suffix}
 
 %description -n dali2-extension-video-player-plugin
 libdali2-video-player-plugin.so as a link to the dali3 plugin.
-%endif
 
 %if 0%{?tizen_11_or_greater}
 %package -n dali2-extension-media-frame-source-plugin
@@ -541,9 +531,6 @@ cd "$_saved_dir"
 %else
            --disable-rive-animation-view \
 %endif
-%if !%{enable_video_player_plugin}
-           --disable-video-player-plugin \
-%endif
            --with-tizen-wayland-backend=%{tizen_wayland_backend} \
            --enable-keyextension
 
@@ -588,9 +575,7 @@ legacy_lib() {
   fi
 }
 legacy_lib dali2-key-extension                    dali3-key-extension                    0
-%if %{enable_video_player_plugin}
 legacy_lib dali2-video-player-plugin              dali3-video-player-plugin              0
-%endif
 legacy_lib dali2-media-frame-source-plugin        dali3-media-frame-source-plugin
 legacy_lib dali2-camera-player-plugin             dali3-camera-player-plugin             0
 legacy_lib dali2-web-engine-chromium-plugin       dali3-web-engine-chromium-plugin       0
@@ -622,11 +607,9 @@ exit 0
 /sbin/ldconfig
 exit 0
 
-%if %{enable_video_player_plugin}
 %post video-player-plugin
 /sbin/ldconfig
 exit 0
-%endif
 
 %if 0%{?tizen_11_or_greater}
 %post media-frame-source-plugin -p /sbin/ldconfig
@@ -695,11 +678,9 @@ exit 0
 /sbin/ldconfig
 exit 0
 
-%if %{enable_video_player_plugin}
 %postun video-player-plugin
 /sbin/ldconfig
 exit 0
-%endif
 
 %if 0%{?tizen_11_or_greater}
 %postun media-frame-source-plugin -p /sbin/ldconfig
@@ -756,7 +737,6 @@ exit 0
 /sbin/ldconfig
 exit 0
 
-%if %{enable_video_player_plugin}
 %post -n dali2-extension-video-player-plugin
 /sbin/ldconfig
 exit 0
@@ -764,7 +744,6 @@ exit 0
 %postun -n dali2-extension-video-player-plugin
 /sbin/ldconfig
 exit 0
-%endif
 
 %if 0%{?tizen_11_or_greater}
 %post -n dali2-extension-media-frame-source-plugin -p /sbin/ldconfig
@@ -870,13 +849,11 @@ end
 %{_libdir}/libdali3-key-extension.so*
 %license LICENSE
 
-%if %{enable_video_player_plugin}
 %files video-player-plugin
 %manifest dali-extension.manifest
 %defattr(-,root,root,-)
 %{_libdir}/libdali3-video-player-plugin.so*
 %license LICENSE
-%endif
 
 %if 0%{?tizen_65_or_greater}
 %files camera-player-plugin
@@ -954,13 +931,11 @@ end
 %{_libdir}/libdali2-key-extension.so
 %{_libdir}/libdali2-key-extension.so.0
 
-%if %{enable_video_player_plugin}
 %files -n dali2-extension-video-player-plugin
 %manifest dali-extension.manifest
 %defattr(-,root,root,-)
 %{_libdir}/libdali2-video-player-plugin.so
 %{_libdir}/libdali2-video-player-plugin.so.0
-%endif
 
 %if 0%{?tizen_65_or_greater}
 %files -n dali2-extension-camera-player-plugin
