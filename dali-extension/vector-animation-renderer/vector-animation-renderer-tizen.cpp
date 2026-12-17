@@ -22,7 +22,6 @@
 #include <dali/devel-api/adaptor-framework/native-image-queue.h>
 #include <dali/devel-api/common/hash.h>
 #include <dali/integration-api/debug.h>
-#include <dali/public-api/common/type-traits.h>
 #include <dali/public-api/object/property-array.h>
 #include <cstring> // for strlen()
 
@@ -162,7 +161,7 @@ bool VectorAnimationRendererTizen::Render(uint32_t frameNumber)
   else
   {
     // Create Surface object
-    rlottie::Surface surface = rlottie::Surface(Dali::AssumeAlignedCast<uint32_t*>(buffer), renderingDataImpl->mWidth, renderingDataImpl->mHeight, static_cast<size_t>(stride));
+    rlottie::Surface surface = rlottie::Surface(reinterpret_cast<uint32_t*>(buffer), renderingDataImpl->mWidth, renderingDataImpl->mHeight, static_cast<size_t>(stride));
 
     // Render the frame
     // mEnableAspectFit: true = keep aspect ratio (aspect fit mode), false = stretch to fit

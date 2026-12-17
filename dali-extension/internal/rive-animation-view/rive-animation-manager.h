@@ -43,9 +43,6 @@ public:
   struct LifecycleObserver
   {
     virtual void RiveAnimationManagerDestroyed() = 0;
-
-  protected:
-    ~LifecycleObserver() = default; // deliberately non-virtual these are transient objects and we don't want to pay for the vtable.
   };
 
   /**

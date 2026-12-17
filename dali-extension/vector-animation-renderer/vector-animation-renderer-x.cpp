@@ -23,7 +23,6 @@
 #include <dali/devel-api/images/pixel-buffer-devel.h>
 #include <dali/devel-api/rendering/texture-devel.h>
 #include <dali/integration-api/debug.h>
-#include <dali/public-api/common/type-traits.h>
 #include <dali/public-api/object/property-array.h>
 
 #include <cstring> // for strlen()
@@ -166,7 +165,7 @@ void VectorAnimationRendererX::PrepareTarget(std::shared_ptr<RenderingData> rend
   std::shared_ptr<RenderingDataImpl> renderingDataImpl = std::static_pointer_cast<RenderingDataImpl>(renderingData);
   renderingDataImpl->mTexture                          = Texture::New(Dali::TextureType::TEXTURE_2D, Dali::Pixel::BGRA8888, renderingDataImpl->mWidth, renderingDataImpl->mHeight);
   renderingDataImpl->mPixelBuffer                      = Dali::PixelBuffer::New(renderingDataImpl->mWidth, renderingDataImpl->mHeight, Dali::Pixel::BGRA8888);
-  renderingDataImpl->mLottieSurface                    = rlottie::Surface(Dali::AssumeAlignedCast<uint32_t*>(renderingDataImpl->mPixelBuffer.GetBuffer()), renderingDataImpl->mWidth, renderingDataImpl->mHeight, static_cast<size_t>(renderingDataImpl->mPixelBuffer.GetStrideBytes()));
+  renderingDataImpl->mLottieSurface                    = rlottie::Surface(reinterpret_cast<uint32_t*>(renderingDataImpl->mPixelBuffer.GetBuffer()), renderingDataImpl->mWidth, renderingDataImpl->mHeight, static_cast<size_t>(renderingDataImpl->mPixelBuffer.GetStrideBytes()));
 
   // rlottie rasterizes ARGB32 with pre-multiplied colors.
   renderingDataImpl->mPixelBuffer.SetAlphaPreMultiplied(true);
