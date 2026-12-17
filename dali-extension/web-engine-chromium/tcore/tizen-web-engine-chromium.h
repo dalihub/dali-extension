@@ -22,6 +22,7 @@
 #include <dali/integration-api/adaptor-framework/web-engine-native-handle-provider.h>
 #include "tizen-web-engine-manager.h"
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-controls.h>
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-media.h>
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-plugin.h>
 #include <dali/public-api/events/hover-event.h>
 #include <dali/public-api/images/native-image-interface.h>
@@ -46,7 +47,7 @@ namespace Plugin
 /**
  * @brief A class implements Dali::WebEnginePlugin for tizen chromium.
  */
-class TizenWebEngineChromium : public Dali::WebEnginePlugin, public Dali::WebEngineBrowserView, public Dali::Integration::WebEngineNativeHandleProvider
+class TizenWebEngineChromium : public Dali::WebEnginePlugin, public Dali::WebEngineBrowserView, public Dali::WebEngineBrowserMediaView, public Dali::Integration::WebEngineNativeHandleProvider
 {
 public:
   Dali::Any GetNativeHandle() const override;
@@ -431,9 +432,42 @@ public:
   void SetCloseRequestedCallback(std::function<void()> callback) override;
   void SetImeOpenedCallback(std::function<void()> callback) override;
   void SetImeClosedCallback(std::function<void()> callback) override;
-  void SetSubtitleNotificationsEnabled(bool enabled) override;
   void SetSoftwareAudioDecodingEnabled(bool enabled) override;
   void SetMousePointerSupportEnabled(bool enabled) override;
+  void SetMediaPlaybackLoadCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback) override;
+  void SetMediaPlaybackVideoReadyCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback) override;
+  void SetMediaPlaybackReadyCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback) override;
+  void SetMediaPlaybackStartCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback) override;
+  void SetMediaPlaybackFinishCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback) override;
+  void SetMediaPlaybackStopCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback) override;
+  void SetAudioTracksChangedCallback(std::function<void(const Dali::WebEngineAudioTracksInfo&)> callback) override;
+  void SetDrmInitDataReceivedCallback(std::function<void(const Dali::WebEngineDrmInitData&)> callback) override;
+  void SetDrmInitCompletedCallback(std::function<void(Dali::WebEngineDrmInitCompleteInfo&)> callback) override;
+  void SetDrmErrorCallback(std::function<void(const Dali::WebEngineDrmError&)> callback) override;
+  void SetMediaPlayerMessageReceivedCallback(std::function<void(const std::string&)> callback) override;
+  void SetSubtitlePlaybackStartedCallback(std::function<void(const Dali::WebEngineSubtitleTrackInfo&)> callback) override;
+  void SetSubtitlePlaybackPausedCallback(std::function<void()> callback) override;
+  void SetSubtitlePlaybackResumedCallback(std::function<void()> callback) override;
+  void SetSubtitlePlaybackStoppedCallback(std::function<void()> callback) override;
+  void SetSubtitleVisibilityChangedCallback(std::function<void(bool)> callback) override;
+  void SetSubtitleSeekStartedCallback(std::function<void(double)> callback) override;
+  void SetSubtitleSeekCompletedCallback(std::function<void()> callback) override;
+  void SetSubtitleDataReceivedCallback(std::function<void(const Dali::WebEngineSubtitleData&)> callback) override;
+  void SetSubtitleLanguages(const std::string& languages) override;
+  void SetDownloadableFontDescriptorReceivedCallback(std::function<void(const Dali::WebEngineDownloadableFontDescriptor&)> callback) override;
+  void SetParentalRatingCheckRequestedCallback(std::function<void(const Dali::WebEngineParentalRatingInfo&)> callback) override;
+  void SetParentalRatingCheckResult(const std::string& mediaUrl, bool passed) override;
+  void SetBroadcastDecoder(HardwareDecoder decoder) override;
+  HardwareDecoderCapability GetHardwareDecoderCapability() override;
+  void ReleaseMediaPlayers() override;
+  void SetNextMediaForMediaSwitch(int32_t mediaId) override;
+  void PlayMedia(int32_t mediaId) override;
+  void PauseMedia(int32_t mediaId) override;
+  void SetMediaVisibility(int32_t mediaId, bool visible) override;
+  void SetMediaGeometry(const Dali::Rect<int32_t>& geometry) override;
+  double GetMediaCurrentTime() override;
+  bool SetActiveDrmSystem(const std::string& drmSystemId) override;
+  bool SetMediaTranslatedUrl(const std::string& url) override;
 
   /**
    * @copydoc Dali::WebEnginePlugin::GetAccessibilityAddress()
@@ -752,9 +786,35 @@ private:
   static void OnPlaybackVideoFinished(wv_view_h view, void* eventInfo, void* data);
   static void OnPlaybackVideoStopped(wv_view_h view, void* eventInfo, void* data);
   static void OnPlaybackVideoPaused(wv_view_h view, void* eventInfo, void* data);
+  static void OnMediaPlaybackLoad(wv_view_h view, void* eventInfo, void* data);
+  static void OnMediaPlaybackVideoReady(wv_view_h view, void* eventInfo, void* data);
+  static void OnMediaPlaybackReady(wv_view_h view, void* eventInfo, void* data);
+  static void OnMediaPlaybackStart(wv_view_h view, void* eventInfo, void* data);
+  static void OnMediaPlaybackFinish(wv_view_h view, void* eventInfo, void* data);
+  static void OnMediaPlaybackStop(wv_view_h view, void* eventInfo, void* data);
+  static void OnAudioTracksCount(wv_view_h view, void* eventInfo, void* data);
+  static void OnDrmInitData(wv_view_h view, void* eventInfo, void* data);
+  static void OnDrmInitComplete(wv_view_h view, void* eventInfo, void* data);
+  static void OnDrmError(wv_view_h view, void* eventInfo, void* data);
+  static void OnMediaPlayerMessage(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitlePlay(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitlePause(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitleResume(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitleStop(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitleShow(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitleHide(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitleSeekStart(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitleSeekCompleted(wv_view_h view, void* eventInfo, void* data);
+  static void OnSubtitleData(wv_view_h view, void* eventInfo, void* data);
+  static void OnDownloadableFontDescriptor(wv_view_h view, void* eventInfo, void* data);
+  static void OnParentalRatingCheckRequested(wv_view_h view, void* eventInfo, void* data);
 
   void UpdateImage(tbm_surface_h buffer);
   void InitWebView();
+  template<typename Function>
+  static void ForEachViewEventCallback(Function function);
+  void RegisterViewEventCallbacks();
+  void UnregisterViewEventCallbacks();
   WebEngineManager::ProfilePtr mProfile;
   bool FeedMouseEvent(const TouchEvent& touch);
   bool FeedTouchEvent(const TouchEvent& touch);
@@ -840,6 +900,28 @@ private:
   WebEnginePlaybackVideoFinishedCallback      mPlaybackVideoFinishedCallback;
   WebEnginePlaybackVideoStoppedCallback       mPlaybackVideoStoppedCallback;
   WebEnginePlaybackVideoPausedCallback        mPlaybackVideoPausedCallback;
+
+  std::function<void(Dali::WebEngineMediaPlaybackInfo&)> mMediaPlaybackLoadCallback;
+  std::function<void(Dali::WebEngineMediaPlaybackInfo&)> mMediaPlaybackVideoReadyCallback;
+  std::function<void(Dali::WebEngineMediaPlaybackInfo&)> mMediaPlaybackReadyCallback;
+  std::function<void(Dali::WebEngineMediaPlaybackInfo&)> mMediaPlaybackStartCallback;
+  std::function<void(Dali::WebEngineMediaPlaybackInfo&)> mMediaPlaybackFinishCallback;
+  std::function<void(Dali::WebEngineMediaPlaybackInfo&)> mMediaPlaybackStopCallback;
+  std::function<void(const Dali::WebEngineAudioTracksInfo&)> mAudioTracksChangedCallback;
+  std::function<void(const Dali::WebEngineDrmInitData&)> mDrmInitDataReceivedCallback;
+  std::function<void(Dali::WebEngineDrmInitCompleteInfo&)> mDrmInitCompletedCallback;
+  std::function<void(const Dali::WebEngineDrmError&)> mDrmErrorCallback;
+  std::function<void(const std::string&)> mMediaPlayerMessageReceivedCallback;
+  std::function<void(const Dali::WebEngineSubtitleTrackInfo&)> mSubtitlePlaybackStartedCallback;
+  std::function<void()> mSubtitlePlaybackPausedCallback;
+  std::function<void()> mSubtitlePlaybackResumedCallback;
+  std::function<void()> mSubtitlePlaybackStoppedCallback;
+  std::function<void(bool)> mSubtitleVisibilityChangedCallback;
+  std::function<void(double)> mSubtitleSeekStartedCallback;
+  std::function<void()> mSubtitleSeekCompletedCallback;
+  std::function<void(const Dali::WebEngineSubtitleData&)> mSubtitleDataReceivedCallback;
+  std::function<void(const Dali::WebEngineDownloadableFontDescriptor&)> mDownloadableFontDescriptorReceivedCallback;
+  std::function<void(const Dali::WebEngineParentalRatingInfo&)> mParentalRatingCheckRequestedCallback;
 };
 } // namespace Plugin
 } //namespace DALI_NAMESPACE

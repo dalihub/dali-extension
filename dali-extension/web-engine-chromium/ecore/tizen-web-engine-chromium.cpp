@@ -24,12 +24,14 @@
 #include "tizen-web-engine-context-menu.h"
 #include "tizen-web-engine-context.h"
 #include "tizen-web-engine-device-list-get.h"
+#include "tizen-web-engine-drm-init-complete-info.h"
 #include "tizen-web-engine-file-chooser-request.h"
 #include "tizen-web-engine-form-repost-decision.h"
 #include "tizen-web-engine-hit-test.h"
 #include "tizen-web-engine-http-auth-handler.h"
 #include "tizen-web-engine-load-error.h"
 #include "tizen-web-engine-manager.h"
+#include "tizen-web-engine-media-playback-info.h"
 #include "tizen-web-engine-policy-decision.h"
 #include "tizen-web-engine-settings.h"
 #include "tizen-web-engine-user-media-permission-request.h"
@@ -45,6 +47,10 @@
 #include <dali/public-api/images/pixel-data.h>
 
 #include <ewk_main_internal.h>
+#include <ewk_media_downloadable_font_info_product.h>
+#include <ewk_media_parental_rating_info_product.h>
+#include <ewk_media_playback_info_product.h>
+#include <ewk_media_subtitle_info_product.h>
 #include <ewk_settings.h>
 #include <ewk_settings_product.h>
 #include <ewk_view_internal.h>
@@ -100,6 +106,17 @@ void ExecuteCallback2(Callback callback, Arg*& arg, Args... args)
   if(callback)
   {
     callback(arg, args...);
+  }
+}
+
+template<typename Callback, typename... Args>
+void ExecuteCallbackForward(const Callback& callback, Args&&... args)
+{
+  // Invoke a copy so that the callback can replace or reset itself during the call.
+  auto callbackCopy = callback;
+  if(callbackCopy)
+  {
+    callbackCopy(std::forward<Args>(args)...);
   }
 }
 
@@ -232,51 +249,113 @@ void TizenWebEngineChromium::InitWebView()
 
   ewk_settings_drag_drop_enabled_set(settings, false);
 
-  evas_object_smart_callback_add(mWebView, "offscreen,frame,rendered", &TizenWebEngineChromium::OnFrameRendered, this);
-  evas_object_smart_callback_add(mWebView, "load,started", &TizenWebEngineChromium::OnLoadStarted, this);
-  evas_object_smart_callback_add(mWebView, "load,progress", &TizenWebEngineChromium::OnLoadInProgress, this);
-  evas_object_smart_callback_add(mWebView, "load,finished", &TizenWebEngineChromium::OnLoadFinished, this);
-  evas_object_smart_callback_add(mWebView, "load,error", &TizenWebEngineChromium::OnLoadError, this);
-  evas_object_smart_callback_add(mWebView, "url,changed", &TizenWebEngineChromium::OnUrlChanged, this);
-  evas_object_smart_callback_add(mWebView, "console,message", &TizenWebEngineChromium::OnConsoleMessageReceived, this);
-  evas_object_smart_callback_add(mWebView, "edge,left", &TizenWebEngineChromium::OnEdgeLeft, this);
-  evas_object_smart_callback_add(mWebView, "edge,right", &TizenWebEngineChromium::OnEdgeRight, this);
-  evas_object_smart_callback_add(mWebView, "edge,top", &TizenWebEngineChromium::OnEdgeTop, this);
-  evas_object_smart_callback_add(mWebView, "edge,bottom", &TizenWebEngineChromium::OnEdgeBottom, this);
-  evas_object_smart_callback_add(mWebView, "overscrolled,left", &TizenWebEngineChromium::OnOverScrolledLeft, this);
-  evas_object_smart_callback_add(mWebView, "overscrolled,right", &TizenWebEngineChromium::OnOverScrolledRight, this);
-  evas_object_smart_callback_add(mWebView, "overscrolled,top", &TizenWebEngineChromium::OnOverScrolledTop, this);
-  evas_object_smart_callback_add(mWebView, "overscrolled,bottom", &TizenWebEngineChromium::OnOverScrolledBottom, this);
-  evas_object_smart_callback_add(mWebView, "form,repost,warning,show", &TizenWebEngineChromium::OnFormRepostDecided, this);
-  evas_object_smart_callback_add(mWebView, "policy,response,decide", &TizenWebEngineChromium::OnResponsePolicyDecided, this);
-  evas_object_smart_callback_add(mWebView, "policy,navigation,decide", &TizenWebEngineChromium::OnNavigationPolicyDecided, this);
-  evas_object_smart_callback_add(mWebView, "policy,newwindow,decide", &TizenWebEngineChromium::OnNewWindowPolicyDecided, this);
-  evas_object_smart_callback_add(mWebView, "create,window", &TizenWebEngineChromium::OnNewWindowCreated, this);
-  evas_object_smart_callback_add(mWebView, "request,certificate,confirm", &TizenWebEngineChromium::OnCertificateConfirmed, this);
-  evas_object_smart_callback_add(mWebView, "close,window", &TizenWebEngineChromium::OnCloseRequested, this);
-  evas_object_smart_callback_add(mWebView, "editorclient,ime,opened", &TizenWebEngineChromium::OnImeOpened, this);
-  evas_object_smart_callback_add(mWebView, "editorclient,ime,closed", &TizenWebEngineChromium::OnImeClosed, this);
-  evas_object_smart_callback_add(mWebView, "ssl,certificate,changed", &TizenWebEngineChromium::OnSslCertificateChanged, this);
-  evas_object_smart_callback_add(mWebView, "contextmenu,show", &TizenWebEngineChromium::OnContextMenuShown, this);
-  evas_object_smart_callback_add(mWebView, "contextmenu,hide", &TizenWebEngineChromium::OnContextMenuHidden, this);
-  evas_object_smart_callback_add(mWebView, "fullscreen,enterfullscreen", &TizenWebEngineChromium::OnFullscreenEntered, this);
-  evas_object_smart_callback_add(mWebView, "fullscreen,exitfullscreen", &TizenWebEngineChromium::OnFullscreenExited, this);
-  evas_object_smart_callback_add(mWebView, "text,found", &TizenWebEngineChromium::OnTextFound, this);
-  evas_object_smart_callback_add(mWebView, "webauthn,display,qr", &TizenWebEngineChromium::OnWebAuthDisplayQR, this);
-  evas_object_smart_callback_add(mWebView, "webauthn,response", &TizenWebEngineChromium::OnWebAuthResponse, this);
-  evas_object_smart_callback_add(mWebView, "file,chooser,request", &TizenWebEngineChromium::OnFileChooserRequested, this);
-  evas_object_smart_callback_add(mWebView, "webprocess,crashed", &TizenWebEngineChromium::OnWebProcessCrashed, this);
-  evas_object_smart_callback_add(mWebView, "notification,playback,ready", &TizenWebEngineChromium::OnPlaybackVideoReady, this);
-  evas_object_smart_callback_add(mWebView, "notification,playback,start", &TizenWebEngineChromium::OnPlaybackVideoStarted, this);
-  evas_object_smart_callback_add(mWebView, "notification,playback,finish", &TizenWebEngineChromium::OnPlaybackVideoFinished, this);
-  evas_object_smart_callback_add(mWebView, "notification,playback,stop", &TizenWebEngineChromium::OnPlaybackVideoStopped, this);
-  evas_object_smart_callback_add(mWebView, "notification,playback,pause", &TizenWebEngineChromium::OnPlaybackVideoPaused, this);
-
+  RegisterViewEventCallbacks();
   ewk_view_media_device_list_get(mWebView, TizenWebEngineChromium::OnDeviceListGet, this);
-  evas_object_smart_callback_add(mWebView, "device,connection,changed", &TizenWebEngineChromium::OnDeviceConnectionChanged, this);
 
   evas_object_resize(mWebView, mWidth, mHeight);
   evas_object_show(mWebView);
+}
+
+template<typename Function>
+void TizenWebEngineChromium::ForEachViewEventCallback(Function function)
+{
+  struct ViewEventCallback
+  {
+    const char* event;
+    Evas_Smart_Cb callback;
+  };
+
+  // Every view event callback is registered and removed through this table only.
+  static const ViewEventCallback viewEventCallbacks[] = {
+    {"offscreen,frame,rendered", &TizenWebEngineChromium::OnFrameRendered},
+    {"load,started", &TizenWebEngineChromium::OnLoadStarted},
+    {"load,progress", &TizenWebEngineChromium::OnLoadInProgress},
+    {"load,finished", &TizenWebEngineChromium::OnLoadFinished},
+    {"load,error", &TizenWebEngineChromium::OnLoadError},
+    {"url,changed", &TizenWebEngineChromium::OnUrlChanged},
+    {"console,message", &TizenWebEngineChromium::OnConsoleMessageReceived},
+    {"edge,left", &TizenWebEngineChromium::OnEdgeLeft},
+    {"edge,right", &TizenWebEngineChromium::OnEdgeRight},
+    {"edge,top", &TizenWebEngineChromium::OnEdgeTop},
+    {"edge,bottom", &TizenWebEngineChromium::OnEdgeBottom},
+    {"overscrolled,left", &TizenWebEngineChromium::OnOverScrolledLeft},
+    {"overscrolled,right", &TizenWebEngineChromium::OnOverScrolledRight},
+    {"overscrolled,top", &TizenWebEngineChromium::OnOverScrolledTop},
+    {"overscrolled,bottom", &TizenWebEngineChromium::OnOverScrolledBottom},
+    {"form,repost,warning,show", &TizenWebEngineChromium::OnFormRepostDecided},
+    {"policy,response,decide", &TizenWebEngineChromium::OnResponsePolicyDecided},
+    {"policy,navigation,decide", &TizenWebEngineChromium::OnNavigationPolicyDecided},
+    {"policy,newwindow,decide", &TizenWebEngineChromium::OnNewWindowPolicyDecided},
+    {"create,window", &TizenWebEngineChromium::OnNewWindowCreated},
+    {"request,certificate,confirm", &TizenWebEngineChromium::OnCertificateConfirmed},
+    {"close,window", &TizenWebEngineChromium::OnCloseRequested},
+    {"editorclient,ime,opened", &TizenWebEngineChromium::OnImeOpened},
+    {"editorclient,ime,closed", &TizenWebEngineChromium::OnImeClosed},
+    {"ssl,certificate,changed", &TizenWebEngineChromium::OnSslCertificateChanged},
+    {"contextmenu,show", &TizenWebEngineChromium::OnContextMenuShown},
+    {"contextmenu,hide", &TizenWebEngineChromium::OnContextMenuHidden},
+    {"fullscreen,enterfullscreen", &TizenWebEngineChromium::OnFullscreenEntered},
+    {"fullscreen,exitfullscreen", &TizenWebEngineChromium::OnFullscreenExited},
+    {"text,found", &TizenWebEngineChromium::OnTextFound},
+    {"webauthn,display,qr", &TizenWebEngineChromium::OnWebAuthDisplayQR},
+    {"webauthn,response", &TizenWebEngineChromium::OnWebAuthResponse},
+    {"file,chooser,request", &TizenWebEngineChromium::OnFileChooserRequested},
+    {"webprocess,crashed", &TizenWebEngineChromium::OnWebProcessCrashed},
+    {"notification,playback,ready", &TizenWebEngineChromium::OnPlaybackVideoReady},
+    {"notification,playback,start", &TizenWebEngineChromium::OnPlaybackVideoStarted},
+    {"notification,playback,finish", &TizenWebEngineChromium::OnPlaybackVideoFinished},
+    {"notification,playback,stop", &TizenWebEngineChromium::OnPlaybackVideoStopped},
+    {"notification,playback,pause", &TizenWebEngineChromium::OnPlaybackVideoPaused},
+    // Browser media notifications for Dali::WebEngineBrowserMediaView. The legacy playback
+    // callbacks above stay registered for DALi Toolkit (NUI) on the same events.
+    {"notification,playback,load", &TizenWebEngineChromium::OnMediaPlaybackLoad},
+    {"notification,playback,videoready", &TizenWebEngineChromium::OnMediaPlaybackVideoReady},
+    {"notification,playback,ready", &TizenWebEngineChromium::OnMediaPlaybackReady},
+    {"notification,playback,start", &TizenWebEngineChromium::OnMediaPlaybackStart},
+    {"notification,playback,finish", &TizenWebEngineChromium::OnMediaPlaybackFinish},
+    {"notification,playback,stop", &TizenWebEngineChromium::OnMediaPlaybackStop},
+    {"notify,audio,tracks,count", &TizenWebEngineChromium::OnAudioTracksCount},
+    {"drm,init,data", &TizenWebEngineChromium::OnDrmInitData},
+    {"drm,init,complete", &TizenWebEngineChromium::OnDrmInitComplete},
+    {"drm,error", &TizenWebEngineChromium::OnDrmError},
+    {"update,event,data", &TizenWebEngineChromium::OnMediaPlayerMessage},
+    {"notify,subtitle,play", &TizenWebEngineChromium::OnSubtitlePlay},
+    {"notify,video,pause", &TizenWebEngineChromium::OnSubtitlePause},
+    {"notify,video,resume", &TizenWebEngineChromium::OnSubtitleResume},
+    {"notify,subtitle,stop", &TizenWebEngineChromium::OnSubtitleStop},
+    {"notify,video,show", &TizenWebEngineChromium::OnSubtitleShow},
+    {"notify,video,hide", &TizenWebEngineChromium::OnSubtitleHide},
+    {"notify,subtitle,seek,start", &TizenWebEngineChromium::OnSubtitleSeekStart},
+    {"notify,subtitle,seek,completed", &TizenWebEngineChromium::OnSubtitleSeekCompleted},
+    {"on,subtitle,data", &TizenWebEngineChromium::OnSubtitleData},
+    {"on,downloadable,font", &TizenWebEngineChromium::OnDownloadableFontDescriptor},
+    {"on,parentalrating,info", &TizenWebEngineChromium::OnParentalRatingCheckRequested},
+    {"device,connection,changed", &TizenWebEngineChromium::OnDeviceConnectionChanged},
+  };
+
+  for(const auto& viewEventCallback : viewEventCallbacks)
+  {
+    function(viewEventCallback.event, viewEventCallback.callback);
+  }
+}
+
+void TizenWebEngineChromium::RegisterViewEventCallbacks()
+{
+  ForEachViewEventCallback([this](const char* event, Evas_Smart_Cb callback)
+  {
+    evas_object_smart_callback_add(mWebView, event, callback, this);
+  });
+}
+
+void TizenWebEngineChromium::UnregisterViewEventCallbacks()
+{
+  ForEachViewEventCallback([this](const char* event, Evas_Smart_Cb callback)
+  {
+    if(!evas_object_smart_callback_del_full(mWebView, event, callback, this))
+    {
+      DALI_LOG_ERROR("Failed to remove the view event callback [%s]\n", event);
+    }
+  });
 }
 
 void TizenWebEngineChromium::Destroy()
@@ -285,6 +364,7 @@ void TizenWebEngineChromium::Destroy()
 
   if(mWebView != nullptr)
   {
+    UnregisterViewEventCallbacks();
     WebEngineManager::Get().Remove(mWebView);
   }
 
@@ -1274,16 +1354,6 @@ void TizenWebEngineChromium::SetAtkUsageAllowed(bool allowed)
   ewk_view_atk_deactivation_by_app(mWebView, allowed);
 }
 
-void TizenWebEngineChromium::SetSubtitleNotificationsEnabled(bool enabled)
-{
-  if(!mWebView)
-  {
-    return;
-  }
-
-  ewk_settings_media_subtitle_notification_set(ewk_view_settings_get(mWebView), enabled);
-}
-
 void TizenWebEngineChromium::SetSoftwareAudioDecodingEnabled(bool enabled)
 {
   if(!mWebView)
@@ -2239,6 +2309,502 @@ void TizenWebEngineChromium::OnPlaybackVideoPaused(void* data, Evas_Object*, voi
   auto pThis = static_cast<TizenWebEngineChromium*>(data);
   DALI_LOG_RELEASE_INFO("#PlaybackVideoPaused.\n");
   ExecuteCallback(pThis->mPlaybackVideoPausedCallback);
+}
+
+void TizenWebEngineChromium::SetMediaPlaybackLoadCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+{
+  mMediaPlaybackLoadCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetMediaPlaybackVideoReadyCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+{
+  mMediaPlaybackVideoReadyCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetMediaPlaybackReadyCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+{
+  mMediaPlaybackReadyCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetMediaPlaybackStartCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+{
+  mMediaPlaybackStartCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetMediaPlaybackFinishCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+{
+  mMediaPlaybackFinishCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetMediaPlaybackStopCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+{
+  mMediaPlaybackStopCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetAudioTracksChangedCallback(std::function<void(const Dali::WebEngineAudioTracksInfo&)> callback)
+{
+  mAudioTracksChangedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetDrmInitDataReceivedCallback(std::function<void(const Dali::WebEngineDrmInitData&)> callback)
+{
+  mDrmInitDataReceivedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetDrmInitCompletedCallback(std::function<void(Dali::WebEngineDrmInitCompleteInfo&)> callback)
+{
+  mDrmInitCompletedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetDrmErrorCallback(std::function<void(const Dali::WebEngineDrmError&)> callback)
+{
+  mDrmErrorCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetMediaPlayerMessageReceivedCallback(std::function<void(const std::string&)> callback)
+{
+  mMediaPlayerMessageReceivedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitlePlaybackStartedCallback(std::function<void(const Dali::WebEngineSubtitleTrackInfo&)> callback)
+{
+  mSubtitlePlaybackStartedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitlePlaybackPausedCallback(std::function<void()> callback)
+{
+  mSubtitlePlaybackPausedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitlePlaybackResumedCallback(std::function<void()> callback)
+{
+  mSubtitlePlaybackResumedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitlePlaybackStoppedCallback(std::function<void()> callback)
+{
+  mSubtitlePlaybackStoppedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitleVisibilityChangedCallback(std::function<void(bool)> callback)
+{
+  mSubtitleVisibilityChangedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitleSeekStartedCallback(std::function<void(double)> callback)
+{
+  mSubtitleSeekStartedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitleSeekCompletedCallback(std::function<void()> callback)
+{
+  mSubtitleSeekCompletedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitleDataReceivedCallback(std::function<void(const Dali::WebEngineSubtitleData&)> callback)
+{
+  mSubtitleDataReceivedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetSubtitleLanguages(const std::string& languages)
+{
+  if(mWebView)
+  {
+    ewk_media_set_subtitle_lang(mWebView, languages.c_str());
+  }
+}
+
+void TizenWebEngineChromium::SetDownloadableFontDescriptorReceivedCallback(std::function<void(const Dali::WebEngineDownloadableFontDescriptor&)> callback)
+{
+  mDownloadableFontDescriptorReceivedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetParentalRatingCheckRequestedCallback(std::function<void(const Dali::WebEngineParentalRatingInfo&)> callback)
+{
+  mParentalRatingCheckRequestedCallback = std::move(callback);
+}
+
+void TizenWebEngineChromium::SetParentalRatingCheckResult(const std::string& mediaUrl, bool passed)
+{
+  if(mWebView)
+  {
+    ewk_media_set_parental_rating_result(mWebView, mediaUrl.c_str(), passed);
+  }
+}
+
+void TizenWebEngineChromium::SetBroadcastDecoder(HardwareDecoder decoder)
+{
+  if(!mWebView)
+  {
+    return;
+  }
+
+  Ewk_Hardware_Decoders nativeDecoder = EWK_HARDWARE_DECODERS_NONE;
+  switch(decoder)
+  {
+    case HardwareDecoder::MAIN:
+    {
+      nativeDecoder = EWK_HARDWARE_DECODERS_MAIN;
+      break;
+    }
+    case HardwareDecoder::SUB:
+    {
+      nativeDecoder = EWK_HARDWARE_DECODERS_SUB;
+      break;
+    }
+    case HardwareDecoder::BOTH:
+    {
+      nativeDecoder = EWK_HARDWARE_DECODERS_BOTH;
+      break;
+    }
+    case HardwareDecoder::NONE:
+    {
+      break;
+    }
+  }
+  ewk_view_broadcast_decoder_set(mWebView, nativeDecoder);
+}
+
+Dali::WebEngineBrowserMediaView::HardwareDecoderCapability TizenWebEngineChromium::GetHardwareDecoderCapability()
+{
+  if(!mWebView)
+  {
+    return HardwareDecoderCapability::UNKNOWN;
+  }
+
+  switch(ewk_view_board_decoding_capabilities_get(mWebView))
+  {
+    case EWK_BOARD_DECODING_CAPABILITIES_SINGLE:
+    {
+      return HardwareDecoderCapability::SINGLE;
+    }
+    case EWK_BOARD_DECODING_CAPABILITIES_DOUBLE_FHD:
+    {
+      return HardwareDecoderCapability::DOUBLE_FHD;
+    }
+    case EWK_BOARD_DECODING_CAPABILITIES_FHD_AND_UHD:
+    {
+      return HardwareDecoderCapability::FHD_AND_UHD;
+    }
+    default:
+    {
+      return HardwareDecoderCapability::UNKNOWN;
+    }
+  }
+}
+
+void TizenWebEngineChromium::ReleaseMediaPlayers()
+{
+  if(mWebView)
+  {
+    ewk_view_release_players(mWebView);
+  }
+}
+
+void TizenWebEngineChromium::SetNextMediaForMediaSwitch(int32_t mediaId)
+{
+  if(mWebView)
+  {
+    ewk_view_next_player_for_media_switch_set(mWebView, mediaId);
+  }
+}
+
+void TizenWebEngineChromium::PlayMedia(int32_t mediaId)
+{
+  if(mWebView)
+  {
+    ewk_view_player_play(mWebView, mediaId);
+  }
+}
+
+void TizenWebEngineChromium::PauseMedia(int32_t mediaId)
+{
+  if(mWebView)
+  {
+    ewk_view_player_pause(mWebView, mediaId);
+  }
+}
+
+void TizenWebEngineChromium::SetMediaVisibility(int32_t mediaId, bool visible)
+{
+  if(mWebView)
+  {
+    ewk_view_player_set_visibility(mWebView, mediaId, visible);
+  }
+}
+
+void TizenWebEngineChromium::SetMediaGeometry(const Dali::Rect<int32_t>& geometry)
+{
+  if(!mWebView)
+  {
+    return;
+  }
+
+  Eina_Rectangle area;
+  area.x = geometry.x;
+  area.y = geometry.y;
+  area.w = geometry.width;
+  area.h = geometry.height;
+  ewk_view_set_video_geometry(mWebView, area);
+}
+
+double TizenWebEngineChromium::GetMediaCurrentTime()
+{
+  return mWebView ? ewk_view_media_current_time_get(mWebView) : 0.0;
+}
+
+bool TizenWebEngineChromium::SetActiveDrmSystem(const std::string& drmSystemId)
+{
+  return mWebView && ewk_view_active_drm_set(mWebView, drmSystemId.c_str());
+}
+
+bool TizenWebEngineChromium::SetMediaTranslatedUrl(const std::string& url)
+{
+  return mWebView && ewk_media_translated_url_set(mWebView, url.c_str());
+}
+
+void TizenWebEngineChromium::OnMediaPlaybackLoad(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  if(!eventInfo)
+  {
+    return;
+  }
+  TizenWebEngineMediaPlaybackInfo info(static_cast<Ewk_Media_Playback_Info*>(eventInfo));
+  ExecuteCallbackForward(pThis->mMediaPlaybackLoadCallback, info);
+}
+
+void TizenWebEngineChromium::OnMediaPlaybackVideoReady(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  if(!eventInfo)
+  {
+    return;
+  }
+  TizenWebEngineMediaPlaybackInfo info(static_cast<Ewk_Media_Playback_Info*>(eventInfo));
+  ExecuteCallbackForward(pThis->mMediaPlaybackVideoReadyCallback, info);
+}
+
+void TizenWebEngineChromium::OnMediaPlaybackReady(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  if(!eventInfo)
+  {
+    return;
+  }
+  TizenWebEngineMediaPlaybackInfo info(static_cast<Ewk_Media_Playback_Info*>(eventInfo));
+  ExecuteCallbackForward(pThis->mMediaPlaybackReadyCallback, info);
+}
+
+void TizenWebEngineChromium::OnMediaPlaybackStart(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  if(!eventInfo)
+  {
+    return;
+  }
+  TizenWebEngineMediaPlaybackInfo info(static_cast<Ewk_Media_Playback_Info*>(eventInfo));
+  ExecuteCallbackForward(pThis->mMediaPlaybackStartCallback, info);
+}
+
+void TizenWebEngineChromium::OnMediaPlaybackFinish(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  if(!eventInfo)
+  {
+    return;
+  }
+  TizenWebEngineMediaPlaybackInfo info(static_cast<Ewk_Media_Playback_Info*>(eventInfo));
+  ExecuteCallbackForward(pThis->mMediaPlaybackFinishCallback, info);
+}
+
+void TizenWebEngineChromium::OnMediaPlaybackStop(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  if(!eventInfo)
+  {
+    return;
+  }
+  TizenWebEngineMediaPlaybackInfo info(static_cast<Ewk_Media_Playback_Info*>(eventInfo));
+  ExecuteCallbackForward(pThis->mMediaPlaybackStopCallback, info);
+}
+
+void TizenWebEngineChromium::OnAudioTracksCount(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto info = static_cast<Ewk_Audio_Tracks_Info*>(eventInfo);
+  if(!info)
+  {
+    return;
+  }
+  Dali::WebEngineAudioTracksInfo tracksInfo;
+  tracksInfo.mediaId = ewk_audio_tracks_info_video_id_get(info);
+  tracksInfo.trackCount = ewk_audio_tracks_info_count_get(info);
+  ExecuteCallbackForward(pThis->mAudioTracksChangedCallback, tracksInfo);
+}
+
+void TizenWebEngineChromium::OnDrmInitData(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto info = static_cast<Ewk_DRM_Init_Data_Info*>(eventInfo);
+  if(!info)
+  {
+    return;
+  }
+  Dali::WebEngineDrmInitData initData;
+  initData.dataType = info->init_type;
+  if(info->data && info->data_length > 0)
+  {
+    auto bytes = static_cast<const uint8_t*>(info->data);
+    initData.data.assign(bytes, bytes + info->data_length);
+  }
+  ExecuteCallbackForward(pThis->mDrmInitDataReceivedCallback, initData);
+}
+
+void TizenWebEngineChromium::OnDrmInitComplete(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  if(!eventInfo)
+  {
+    return;
+  }
+  TizenWebEngineDrmInitCompleteInfo info(static_cast<Ewk_DRM_Init_Complete_Info*>(eventInfo));
+  ExecuteCallbackForward(pThis->mDrmInitCompletedCallback, info);
+}
+
+void TizenWebEngineChromium::OnDrmError(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto info = static_cast<Ewk_DRM_Error_Info*>(eventInfo);
+  if(!info)
+  {
+    return;
+  }
+  Dali::WebEngineDrmError error;
+  error.code = info->error_code;
+  error.description = info->error_string ? std::string(info->error_string) : std::string();
+  ExecuteCallbackForward(pThis->mDrmErrorCallback, error);
+}
+
+void TizenWebEngineChromium::OnMediaPlayerMessage(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto message = static_cast<const char*>(eventInfo);
+  if(!message)
+  {
+    return;
+  }
+  ExecuteCallbackForward(pThis->mMediaPlayerMessageReceivedCallback, std::string(message));
+}
+
+void TizenWebEngineChromium::OnSubtitlePlay(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto info = static_cast<Ewk_Media_Subtitle_Info*>(eventInfo);
+  if(!info)
+  {
+    return;
+  }
+  Dali::WebEngineSubtitleTrackInfo trackInfo;
+  trackInfo.id = ewk_media_subtitle_info_id_get(info);
+  const char* url = ewk_media_subtitle_info_url_get(info);
+  trackInfo.url = url ? std::string(url) : std::string();
+  const char* language = ewk_media_subtitle_info_lang_get(info);
+  trackInfo.language = language ? std::string(language) : std::string();
+  ExecuteCallbackForward(pThis->mSubtitlePlaybackStartedCallback, trackInfo);
+}
+
+void TizenWebEngineChromium::OnSubtitlePause(void* data, Evas_Object*, void*)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallbackForward(pThis->mSubtitlePlaybackPausedCallback);
+}
+
+void TizenWebEngineChromium::OnSubtitleResume(void* data, Evas_Object*, void*)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallbackForward(pThis->mSubtitlePlaybackResumedCallback);
+}
+
+void TizenWebEngineChromium::OnSubtitleStop(void* data, Evas_Object*, void*)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallbackForward(pThis->mSubtitlePlaybackStoppedCallback);
+}
+
+void TizenWebEngineChromium::OnSubtitleShow(void* data, Evas_Object*, void*)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallbackForward(pThis->mSubtitleVisibilityChangedCallback, true);
+}
+
+void TizenWebEngineChromium::OnSubtitleHide(void* data, Evas_Object*, void*)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallbackForward(pThis->mSubtitleVisibilityChangedCallback, false);
+}
+
+void TizenWebEngineChromium::OnSubtitleSeekStart(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto seconds = static_cast<const double*>(eventInfo);
+  ExecuteCallbackForward(pThis->mSubtitleSeekStartedCallback, seconds ? *seconds : 0.0);
+}
+
+void TizenWebEngineChromium::OnSubtitleSeekCompleted(void* data, Evas_Object*, void*)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  ExecuteCallbackForward(pThis->mSubtitleSeekCompletedCallback);
+}
+
+void TizenWebEngineChromium::OnSubtitleData(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto info = static_cast<Ewk_Media_Subtitle_Data*>(eventInfo);
+  if(!info)
+  {
+    return;
+  }
+  Dali::WebEngineSubtitleData subtitleData;
+  subtitleData.trackId = ewk_media_subtitle_data_id_get(info);
+  subtitleData.timestamp = ewk_media_subtitle_data_timestamp_get(info);
+  unsigned size = ewk_media_subtitle_data_size_get(info);
+  auto bytes = static_cast<const uint8_t*>(ewk_media_subtitle_data_get(info));
+  if(bytes && size > 0)
+  {
+    subtitleData.data.assign(bytes, bytes + size);
+  }
+  ExecuteCallbackForward(pThis->mSubtitleDataReceivedCallback, subtitleData);
+}
+
+void TizenWebEngineChromium::OnDownloadableFontDescriptor(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto info = static_cast<Ewk_Media_Downloadable_Font_Info*>(eventInfo);
+  if(!info)
+  {
+    return;
+  }
+  Dali::WebEngineDownloadableFontDescriptor descriptor;
+  descriptor.schemeIdUri = info->schemeIdUri ? std::string(info->schemeIdUri) : std::string();
+  descriptor.value = info->value ? std::string(info->value) : std::string();
+  descriptor.data = info->data ? std::string(info->data) : std::string();
+  descriptor.propertyType = info->type;
+  ExecuteCallbackForward(pThis->mDownloadableFontDescriptorReceivedCallback, descriptor);
+}
+
+void TizenWebEngineChromium::OnParentalRatingCheckRequested(void* data, Evas_Object*, void* eventInfo)
+{
+  auto pThis = static_cast<TizenWebEngineChromium*>(data);
+  auto info = static_cast<Ewk_Media_Parental_Rating_Info*>(eventInfo);
+  if(!info)
+  {
+    return;
+  }
+  Dali::WebEngineParentalRatingInfo ratingInfo;
+  ratingInfo.rating = info->parentalInfoStr ? std::string(info->parentalInfoStr) : std::string();
+  ratingInfo.mediaUrl = info->url ? std::string(info->url) : std::string();
+  ExecuteCallbackForward(pThis->mParentalRatingCheckRequestedCallback, ratingInfo);
 }
 
 } // namespace Plugin
