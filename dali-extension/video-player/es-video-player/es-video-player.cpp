@@ -685,6 +685,7 @@ void EsVideoPlayer::InitializeVideoShell(tizen_core_wl_window_h tcoreWlWindow)
     if(mTcoreVideoShellSurface)
     {
       tizen_core_wl_video_shell_surface_destroy(mTcoreVideoShellSurface);
+      mTcoreVideoShellSurface = nullptr;
     }
 
     tizen_core_wl_video_shell_surface_create(mTcoreWlWindow, &mTcoreVideoShellSurface);
