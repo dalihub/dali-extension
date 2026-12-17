@@ -38,7 +38,7 @@
 Name:       dali3-extension
 Summary:    The DALi Tizen Extensions
 Version:    3.0.4
-Release:    1
+Release:    26121721
 Group:      System/Libraries
 License:    Apache-2.0 and FSFAP
 URL:        https://review.tizen.org/git/?p=platform/core/uifw/dali-extensions.git;a=summary
