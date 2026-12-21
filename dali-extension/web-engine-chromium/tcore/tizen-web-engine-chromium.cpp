@@ -24,7 +24,7 @@
 #include "tizen-web-engine-context-menu.h"
 #include "tizen-web-engine-context.h"
 #include "tizen-web-engine-device-list-get.h"
-#include "tizen-web-engine-drm-init-complete-info.h"
+#include "tizen-web-engine-drm-init-completion-info.h"
 #include "tizen-web-engine-file-chooser-request.h"
 #include "tizen-web-engine-form-repost-decision.h"
 #include "tizen-web-engine-hit-test.h"
@@ -2371,7 +2371,7 @@ void TizenWebEngineChromium::OnPlaybackVideoPaused(wv_view_h, void*, void* data)
   ExecuteCallback(pThis->mPlaybackVideoPausedCallback);
 }
 
-void TizenWebEngineChromium::SetMediaPlaybackLoadCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+void TizenWebEngineChromium::SetMediaPlaybackLoadStartedCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
 {
   mMediaPlaybackLoadCallback = std::move(callback);
 }
@@ -2386,17 +2386,17 @@ void TizenWebEngineChromium::SetMediaPlaybackReadyCallback(std::function<void(Da
   mMediaPlaybackReadyCallback = std::move(callback);
 }
 
-void TizenWebEngineChromium::SetMediaPlaybackStartCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+void TizenWebEngineChromium::SetMediaPlaybackStartedCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
 {
   mMediaPlaybackStartCallback = std::move(callback);
 }
 
-void TizenWebEngineChromium::SetMediaPlaybackFinishCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+void TizenWebEngineChromium::SetMediaPlaybackFinishedCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
 {
   mMediaPlaybackFinishCallback = std::move(callback);
 }
 
-void TizenWebEngineChromium::SetMediaPlaybackStopCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
+void TizenWebEngineChromium::SetMediaPlaybackStoppedCallback(std::function<void(Dali::WebEngineMediaPlaybackInfo&)> callback)
 {
   mMediaPlaybackStopCallback = std::move(callback);
 }
@@ -2411,7 +2411,7 @@ void TizenWebEngineChromium::SetDrmInitDataReceivedCallback(std::function<void(c
   mDrmInitDataReceivedCallback = std::move(callback);
 }
 
-void TizenWebEngineChromium::SetDrmInitCompletedCallback(std::function<void(Dali::WebEngineDrmInitCompleteInfo&)> callback)
+void TizenWebEngineChromium::SetDrmInitCompletedCallback(std::function<void(Dali::WebEngineDrmInitCompletionInfo&)> callback)
 {
   mDrmInitCompletedCallback = std::move(callback);
 }
@@ -2728,7 +2728,7 @@ void TizenWebEngineChromium::OnDrmInitComplete(wv_view_h, void* eventInfo, void*
   {
     return;
   }
-  TizenWebEngineDrmInitCompleteInfo info(static_cast<wv_drm_init_complete_s*>(eventInfo));
+  TizenWebEngineDrmInitCompletionInfo info(static_cast<wv_drm_init_complete_s*>(eventInfo));
   ExecuteCallbackForward(pThis->mDrmInitCompletedCallback, info);
 }
 

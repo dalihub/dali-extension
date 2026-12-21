@@ -15,7 +15,7 @@
  *
  */
 
-#include "tizen-web-engine-drm-init-complete-info.h"
+#include "tizen-web-engine-drm-init-completion-info.h"
 
 // EXTERNAL INCLUDES
 #include <dali/integration-api/debug.h>
@@ -27,26 +27,26 @@ namespace DALI_NAMESPACE
 namespace Plugin
 {
 
-TizenWebEngineDrmInitCompleteInfo::TizenWebEngineDrmInitCompleteInfo(wv_drm_init_complete_s* info)
+TizenWebEngineDrmInitCompletionInfo::TizenWebEngineDrmInitCompletionInfo(wv_drm_init_complete_s* info)
 : mWvInfo(info)
 {
 }
 
-TizenWebEngineDrmInitCompleteInfo::~TizenWebEngineDrmInitCompleteInfo()
+TizenWebEngineDrmInitCompletionInfo::~TizenWebEngineDrmInitCompletionInfo()
 {
 }
 
-const uint8_t* TizenWebEngineDrmInitCompleteInfo::GetPsshData() const
+const uint8_t* TizenWebEngineDrmInitCompletionInfo::GetPsshData() const
 {
   return mWvInfo->pssh_data;
 }
 
-uint32_t TizenWebEngineDrmInitCompleteInfo::GetPsshDataSize() const
+uint32_t TizenWebEngineDrmInitCompletionInfo::GetPsshDataSize() const
 {
   return mWvInfo->pssh_data_length;
 }
 
-void TizenWebEngineDrmInitCompleteInfo::SetDecryptor(uint64_t decryptor)
+void TizenWebEngineDrmInitCompletionInfo::SetDecryptor(uint64_t decryptor)
 {
   using Decryptor = decltype(mWvInfo->decryptor);
   // Pass only values that fit in the bit width of the native field.

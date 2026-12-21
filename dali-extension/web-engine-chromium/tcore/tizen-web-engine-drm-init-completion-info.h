@@ -1,5 +1,5 @@
-#ifndef DALI_PLUGIN_TIZEN_WEB_ENGINE_DRM_INIT_COMPLETE_INFO_H
-#define DALI_PLUGIN_TIZEN_WEB_ENGINE_DRM_INIT_COMPLETE_INFO_H
+#ifndef DALI_PLUGIN_TIZEN_WEB_ENGINE_DRM_INIT_COMPLETION_INFO_H
+#define DALI_PLUGIN_TIZEN_WEB_ENGINE_DRM_INIT_COMPLETION_INFO_H
 
 /*
  * Copyright (c) 2026 Samsung Electronics Co., Ltd.
@@ -20,50 +20,50 @@
 
 // EXTERNAL INCLUDES
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-media.h>
-#include <ewk_media_playback_info_product.h>
+#include <wv_view_product.h>
 
 namespace DALI_NAMESPACE
 {
 namespace Plugin
 {
 /**
- * @brief A class TizenWebEngineDrmInitCompleteInfo for a DRM decryptor request.
+ * @brief A class TizenWebEngineDrmInitCompletionInfo for a DRM decryptor request.
  *
  * The object refers to the event information of the web engine, which is valid only during the callback.
  */
-class TizenWebEngineDrmInitCompleteInfo : public Dali::WebEngineDrmInitCompleteInfo
+class TizenWebEngineDrmInitCompletionInfo : public Dali::WebEngineDrmInitCompletionInfo
 {
 public:
   /**
    * @brief Constructor.
    */
-  explicit TizenWebEngineDrmInitCompleteInfo(Ewk_DRM_Init_Complete_Info* info);
+  explicit TizenWebEngineDrmInitCompletionInfo(wv_drm_init_complete_s* info);
 
   /**
    * @brief Destructor.
    */
-  ~TizenWebEngineDrmInitCompleteInfo() override;
+  ~TizenWebEngineDrmInitCompletionInfo() override;
 
   /**
-   * @copydoc Dali::WebEngineDrmInitCompleteInfo::GetPsshData()
+   * @copydoc Dali::WebEngineDrmInitCompletionInfo::GetPsshData()
    */
   const uint8_t* GetPsshData() const override;
 
   /**
-   * @copydoc Dali::WebEngineDrmInitCompleteInfo::GetPsshDataSize()
+   * @copydoc Dali::WebEngineDrmInitCompletionInfo::GetPsshDataSize()
    */
   uint32_t GetPsshDataSize() const override;
 
   /**
-   * @copydoc Dali::WebEngineDrmInitCompleteInfo::SetDecryptor()
+   * @copydoc Dali::WebEngineDrmInitCompletionInfo::SetDecryptor()
    */
   void SetDecryptor(uint64_t decryptor) override;
 
 private:
-  Ewk_DRM_Init_Complete_Info* mEwkInfo;
+  wv_drm_init_complete_s* mWvInfo;
 };
 
 } // namespace Plugin
 } //namespace DALI_NAMESPACE
 
-#endif // DALI_PLUGIN_TIZEN_WEB_ENGINE_DRM_INIT_COMPLETE_INFO_H
+#endif // DALI_PLUGIN_TIZEN_WEB_ENGINE_DRM_INIT_COMPLETION_INFO_H
