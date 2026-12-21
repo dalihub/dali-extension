@@ -152,6 +152,8 @@ WebEngineLweBackendTizen::WebEngineLweBackendTizen()
   mEglContext(EGL_NO_CONTEXT),
   mTbmQueue(nullptr),
   mReleaseNotifierId(0u),
+  mBufferWaitConnections(),
+  mBufferWaitTimer(),
   mRenderingWaitsForBuffer(false),
   mLweRenderingRequested(false),
   mInIdleState(false),
@@ -728,6 +730,7 @@ void WebEngineLweBackendTizen::DestroyRenderingSurface()
   // queue is replaced; retry it against the next surface.
   if(mRenderingWaitsForBuffer)
   {
+    mBufferWaitTimer.Stop();
     mRenderingWaitsForBuffer = false;
     if(!mDestroying && mWebContainer)
     {
@@ -776,7 +779,29 @@ void WebEngineLweBackendTizen::TryRendering()
 
   if(!tbm_surface_queue_can_dequeue(mTbmQueue, 0))
   {
-    // Every free buffer is still DALi's; resume once it releases one.
+    // A transparent actor can be culled indefinitely while its page still
+    // needs animation frames to signal readiness. Give DALi time to consume
+    // normally before discarding one queued image. IgnoreSourceImage never
+    // takes the surface currently held by the renderer.
+    if(!mBufferWaitTimer)
+    {
+      constexpr uint32_t BUFFER_WAIT_MS = 50u;
+      mBufferWaitTimer = Dali::Timer::New(BUFFER_WAIT_MS);
+      mBufferWaitTimer.TickSignal().Connect(&mBufferWaitConnections, [this]()
+      {
+        if(mDestroying || !mRenderingWaitsForBuffer || !mTbmQueue)
+        {
+          return false;
+        }
+        if(!tbm_surface_queue_can_dequeue(mTbmQueue, 0))
+        {
+          mImageQueue->IgnoreSourceImage();
+        }
+        // The normal dequeue notification resumes rendering.
+        return true;
+      });
+    }
+    mBufferWaitTimer.Start();
     mRenderingWaitsForBuffer = true;
     return;
   }
@@ -800,6 +825,7 @@ void WebEngineLweBackendTizen::OnBufferReleased()
   {
     return;
   }
+  mBufferWaitTimer.Stop();
   mRenderingWaitsForBuffer = false;
   mWebContainer->AddIdleCallback([](void* data)
   {

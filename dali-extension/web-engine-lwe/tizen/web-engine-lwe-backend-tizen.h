@@ -22,6 +22,8 @@
 
 #include <dali/devel-api/adaptor-framework/native-image-queue.h>
 #include <dali/extension-api/adaptor-framework/event-thread-callback.h>
+#include <dali/public-api/adaptor-framework/timer.h>
+#include <dali/public-api/signals/connection-tracker.h>
 
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -105,6 +107,8 @@ private:
   tbm_surface_queue_h                                   mTbmQueue;
   uintptr_t                                             mReleaseNotifierId;
   std::unique_ptr<Dali::Extension::EventThreadCallback> mBufferReleasedTrigger;
+  Dali::ConnectionTracker                               mBufferWaitConnections;
+  Dali::Timer                                           mBufferWaitTimer;
   bool                                                  mRenderingWaitsForBuffer;
 
   std::function<void()> mLweRenderingFunction;
