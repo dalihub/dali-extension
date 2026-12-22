@@ -307,5 +307,15 @@ std::string TizenWebEngineSettings::GetExtraFeatureValue(const std::string& feat
   return {};
 }
 
+void TizenWebEngineSettings::SetSubtitleNotificationsEnabled(bool enabled)
+{
+  wv_settings_media_subtitle_notification_set(wvSettings, enabled);
+}
+
+void TizenWebEngineSettings::SetMediaPlaybackNotificationsEnabled(bool enabled)
+{
+  // NOT IMPLEMENTED: WV has no API for the media playback notification setting yet.
+}
+
 } // namespace Plugin
 } //namespace DALI_NAMESPACE

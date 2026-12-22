@@ -21,6 +21,7 @@
 // EXTERNAL INCLUDES
 #include <string>
 
+#include <dali/devel-api/adaptor-framework/web-engine/web-engine-browser-controls.h>
 #include <dali/devel-api/adaptor-framework/web-engine/web-engine-settings.h>
 
 struct Ewk_Settings;
@@ -32,7 +33,7 @@ namespace Plugin
 /**
  * @brief A class TizenWebEngineSettings for settings of chromium.
  */
-class TizenWebEngineSettings : public Dali::WebEngineSettings
+class TizenWebEngineSettings : public Dali::WebEngineSettings, public Dali::WebEngineBrowserSettings
 {
 public:
   /**
@@ -454,6 +455,16 @@ public:
    * @copydoc Dali::WebEngineSettings::GetExtraFeatureValue()
    */
   std::string GetExtraFeatureValue(const std::string& feature) const override;
+
+  /**
+   * @copydoc Dali::WebEngineBrowserSettings::SetSubtitleNotificationsEnabled()
+   */
+  void SetSubtitleNotificationsEnabled(bool enabled) override;
+
+  /**
+   * @copydoc Dali::WebEngineBrowserSettings::SetMediaPlaybackNotificationsEnabled()
+   */
+  void SetMediaPlaybackNotificationsEnabled(bool enabled) override;
 
 private:
   Ewk_Settings* ewkSettings;

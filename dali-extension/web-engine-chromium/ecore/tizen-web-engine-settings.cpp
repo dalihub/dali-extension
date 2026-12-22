@@ -308,5 +308,15 @@ std::string TizenWebEngineSettings::GetExtraFeatureValue(const std::string& feat
   return {};
 }
 
+void TizenWebEngineSettings::SetSubtitleNotificationsEnabled(bool enabled)
+{
+  ewk_settings_media_subtitle_notification_set(ewkSettings, enabled);
+}
+
+void TizenWebEngineSettings::SetMediaPlaybackNotificationsEnabled(bool enabled)
+{
+  ewk_settings_media_playback_notification_set(ewkSettings, enabled);
+}
+
 } // namespace Plugin
 } //namespace DALI_NAMESPACE
