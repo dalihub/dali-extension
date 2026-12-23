@@ -81,6 +81,8 @@ struct Operations
   std::function<bool(const std::string&, const uint8_t*, uint32_t)> response;
   std::function<bool(const uint8_t*, uint32_t)> body;
   std::function<bool(const uint8_t*, uint32_t)> chunk;
+  std::function<const uint8_t*()> requestBody;
+  std::function<uint32_t()> requestBodySize;
 };
 
 struct State
@@ -256,8 +258,30 @@ public:
     if(!result && length != 0) mState->phase = State::Phase::STOPPED;
     return result;
   }
+  const uint8_t* GetBody() const override
+  {
+    std::lock_guard<std::mutex> lock(mState->gate);
+    if(!IsInInterceptionCallback() || !mState->operations.requestBody)
+    {
+      return nullptr;
+    }
+    return mState->operations.requestBody();
+  }
+  uint32_t GetBodySize() const override
+  {
+    std::lock_guard<std::mutex> lock(mState->gate);
+    if(!IsInInterceptionCallback() || !mState->operations.requestBodySize)
+    {
+      return 0;
+    }
+    return mState->operations.requestBodySize();
+  }
 
 private:
+  bool IsInInterceptionCallback() const
+  {
+    return mState->intercepting && mState->interceptionThread == std::this_thread::get_id();
+  }
   template<typename Function>
   bool Submit(const uint8_t* body, uint32_t length, Function function)
   {

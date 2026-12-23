@@ -8,7 +8,9 @@ The tests exercise the production shared request implementation with native
 operations supplied by the test. They cover retained requests, worker submission
 before callback return, cancellation versus response entry, callback-removal
 draining, stream completion and early stop, invalid header maps, pointer reuse,
-abandonment and context revocation.
+abandonment and context revocation. Request body access is checked to reach
+the native operation only on the interception callback's thread while that
+callback runs.
 
 Shutdown regressions hold a worker inside a native operation while racing
 invalidation with context closure in both orders. They cover SetResponse,

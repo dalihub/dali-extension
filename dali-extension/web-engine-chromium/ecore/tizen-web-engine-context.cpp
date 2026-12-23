@@ -26,10 +26,24 @@
 #include <ewk_context_internal.h>
 #include <ewk_context_product.h>
 
+#include <limits>
+
 namespace DALI_NAMESPACE
 {
 namespace Plugin
 {
+namespace
+{
+uint32_t GetRequestBodySize(Ewk_Intercept_Request* request)
+{
+  const int64_t length = ewk_intercept_request_body_length_get(request);
+  if(length <= 0 || length > static_cast<int64_t>(std::numeric_limits<uint32_t>::max()))
+  {
+    return 0;
+  }
+  return static_cast<uint32_t>(length);
+}
+} // namespace
 
 Dali::Any TizenWebEngineContext::GetNativeHandle() const
 {
@@ -471,6 +485,15 @@ void TizenWebEngineContext::OnAsyncRequest(Ewk_Context*, Ewk_Intercept_Request* 
   {
     return ewk_intercept_request_response_write_chunk(request, reinterpret_cast<const char*>(body), length);
   };
+  operations.requestBody = [request]() -> const uint8_t*
+  {
+    if(GetRequestBodySize(request) == 0)
+    {
+      return nullptr;
+    }
+    return reinterpret_cast<const uint8_t*>(ewk_intercept_request_body_get(request));
+  };
+  operations.requestBodySize = [request]() { return GetRequestBodySize(request); };
   bridge->Intercept(request, std::move(metadata), std::move(operations));
 }
 

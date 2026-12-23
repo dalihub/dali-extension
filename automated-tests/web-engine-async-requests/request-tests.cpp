@@ -248,6 +248,48 @@ void WorkerResponseBeforeCallbackReturns()
   bridge->Invalidate(&native);
 }
 
+void RequestBodyOnlyDuringCallback()
+{
+  auto bridge = Bridge::New();
+  Native native;
+  static const uint8_t body[] = {'{', 0, '}'};
+  int bodyCalls = 0;
+  auto operations = native.Ops();
+  operations.requestBody = [&]() -> const uint8_t* { ++bodyCalls; return body; };
+  operations.requestBodySize = [&]() -> uint32_t { ++bodyCalls; return sizeof(body); };
+
+  Dali::WebEngineAsyncRequestPtr retained;
+  bool inCallback = false;
+  bool fromWorker = false;
+  bridge->SetIntercepted([&](auto request)
+  {
+    inCallback = request->GetBody() == body && request->GetBodySize() == sizeof(body);
+    std::thread worker([&]
+    {
+      fromWorker = request->GetBody() == nullptr && request->GetBodySize() == 0;
+    });
+    worker.join();
+    retained = request;
+  });
+  bridge->Intercept(&native, Info(), operations);
+  assert(inCallback);
+  assert(fromWorker);
+  assert(bodyCalls == 2);
+  assert(retained->GetBody() == nullptr);
+  assert(retained->GetBodySize() == 0);
+  assert(bodyCalls == 2);
+  bridge->Invalidate(&native);
+
+  bool unsupported = false;
+  bridge->SetIntercepted([&](auto request)
+  {
+    unsupported = request->GetBody() == nullptr && request->GetBodySize() == 0;
+  });
+  bridge->Intercept(&native, Info(), native.Ops());
+  assert(unsupported);
+  bridge->Invalidate(&native);
+}
+
 enum class Submission
 {
   RESPONSE,
@@ -474,6 +516,7 @@ int main()
   ObserverDrainAndShutdown();
   EarlyWriterStopAndValidation();
   WorkerResponseBeforeCallbackReturns();
+  RequestBodyOnlyDuringCallback();
   ShutdownAndInvalidationRaces();
   NativeFailureLogging();
 }

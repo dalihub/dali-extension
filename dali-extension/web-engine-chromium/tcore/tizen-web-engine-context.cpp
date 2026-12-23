@@ -495,6 +495,10 @@ void TizenWebEngineContext::OnAsyncRequest(wv_context_h, wv_intercept_request_h 
   {
     return wv_intercept_request_response_write_chunk(request, reinterpret_cast<const char*>(body), length);
   };
+  // WV GAP: wv_intercept_request_body_get() and wv_intercept_request_body_length_get()
+  // are not available yet, so the request body is reported as empty.
+  operations.requestBody = []() -> const uint8_t* { return nullptr; };
+  operations.requestBodySize = []() -> uint32_t { return 0; };
   bridge->Intercept(request, std::move(metadata), std::move(operations));
 }
 
